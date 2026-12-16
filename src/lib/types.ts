@@ -57,7 +57,7 @@ export interface Metric {
   shares: number | null
   saves: number | null
   followers: number | null
-  source: 'manuale' | 'youtube' | 'claude'
+  source: 'manuale' | 'youtube' | 'instagram' | 'claude'
   created_by: string | null
   created_at: string
 }

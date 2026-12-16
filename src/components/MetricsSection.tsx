@@ -94,6 +94,7 @@ export function MetricsSection({ c }: { c: Content }) {
 
 function sourceLabel(m: Metric) {
   if (m.source === 'youtube') return <><RefreshCw size={12} style={{ verticalAlign: -2 }} /> da YouTube</>
+  if (m.source === 'instagram') return <><RefreshCw size={12} style={{ verticalAlign: -2 }} /> da Instagram</>
   if (m.source === 'claude') return <><Sparkles size={12} style={{ verticalAlign: -2 }} /> da Claude</>
   return 'Inseriti'
 }
