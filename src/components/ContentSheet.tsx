@@ -287,20 +287,17 @@ export function ContentSheet({ id, onClose, autoFocusTitle }: { id: string; onCl
               )}
             </div>
 
-            <label className="prop-label">Compliance</label>
-            <div className="prop col">
-              <div className="chips">
-                {COMPLIANCE.map(x => (
-                  <button key={x.id} className={cx('cchip', c.compliance === x.id && 'on')} style={{ ['--cc' as any]: x.color }} onClick={() => save({ compliance: x.id })}>
-                    {x.label}
-                  </button>
-                ))}
-              </div>
-              {(c.compliance === 'dubbio' || c.compliance === 'da_riscrivere' || c.compliance_note) && (
-                <Field value={c.compliance_note} onSave={v => save({ compliance_note: v })} multiline rows={1}
-                  placeholder={`Nota (${comp.label.toLowerCase()}): quale punto della checklist e perché`} />
-              )}
-            </div>
+            {(c.compliance === 'dubbio' || c.compliance === 'da_riscrivere') && (
+              <>
+                <label className="prop-label">Dubbio</label>
+                <div className="prop col">
+                  <div className="doubt">
+                    <strong style={{ color: comp.color }}>{comp.label}</strong>{c.compliance_note ? `: ${c.compliance_note}` : ''}
+                    <button className="link-btn" onClick={() => save({ compliance: 'non_controllata', compliance_note: '' })}>Risolto</button>
+                  </div>
+                </div>
+              </>
+            )}
           </div>
 
           <MetricsSection key={'m' + c.id} c={c} />

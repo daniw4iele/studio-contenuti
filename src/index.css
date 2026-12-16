@@ -566,3 +566,4 @@ kbd { font: 11px ui-monospace, SFMono-Regular, monospace; padding: 1px 5px; bord
   .docs-body { padding: 16px; overflow: visible; }
 }
 .prop.col > .seg { align-self: flex-start; }
+.doubt { font-size: 13px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; padding-top: 5px; }
