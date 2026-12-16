@@ -1,0 +1,74 @@
+import type { Content, Platform, Profile } from '../lib/types'
+import { statusById, COMPLIANCE } from '../lib/constants'
+import { initials, relDay, isOverdue, cx } from '../lib/utils'
+import { useStore } from '../lib/store'
+import { Sparkles, CalendarDays, AlertTriangle, Clock } from 'lucide-react'
+
+export function PlatformChip({ p, small }: { p: Platform; small?: boolean }) {
+  return (
+    <span className={cx('pchip', small && 'pchip-sm', !p.active && 'pchip-off')} style={{ ['--pc' as any]: p.color }}>
+      {small ? p.name.slice(0, 2) : p.name}
+    </span>
+  )
+}
+
+export function Avatar({ profile, size = 22 }: { profile?: Profile | null; size?: number }) {
+  if (!profile) return null
+  return (
+    <span className="avatar" title={profile.display_name} style={{ width: size, height: size, background: profile.color, fontSize: size * 0.42 }}>
+      {initials(profile.display_name)}
+    </span>
+  )
+}
+
+export function StatusPill({ status }: { status: Content['status'] }) {
+  const s = statusById[status]
+  return <span className="spill" style={{ ['--sc' as any]: s.color }}><i />{s.short}</span>
+}
+
+export function ContentCard({ c, onOpen, compact, dragging }: { c: Content; onOpen?: () => void; compact?: boolean; dragging?: boolean }) {
+  const { platforms, profiles } = useStore()
+  const ps = platforms.filter(p => c.platforms.includes(p.id))
+  const who = profiles.find(p => p.id === c.assignee)
+  const comp = COMPLIANCE.find(x => x.id === c.compliance)
+  const late = c.status !== 'pubblicato' && c.status !== 'programmato' && isOverdue(c.publish_date)
+  return (
+    <div className={cx('card', compact && 'card-compact', dragging && 'card-dragging')} onClick={onOpen} role="button" tabIndex={0}
+      onKeyDown={e => { if (e.key === 'Enter') onOpen?.() }}
+      style={{ ['--sc' as any]: statusById[c.status].color }}>
+      {compact ? (
+        <div className="card-compact-row">
+          <span className="sdot" />
+          <span className="card-title">{c.title || 'Senza titolo'}</span>
+        </div>
+      ) : (
+        <>
+          <div className="card-top">
+            <div className="chips">{ps.map(p => <PlatformChip key={p.id} p={p} />)}{c.format && <span className="fmt">{c.format}</span>}</div>
+            {c.origin === 'claude' && <span className="claude-tag" title="Proposto da Claude"><Sparkles size={12} /></span>}
+          </div>
+          <div className="card-title">{c.title || 'Senza titolo'}</div>
+          {(c.publish_date || (c.due_date && c.status !== 'pubblicato') || who || c.compliance === 'dubbio' || c.compliance === 'da_riscrivere') && <div className="card-meta">
+            {c.publish_date && (
+              <span className={cx('meta', late && 'meta-late')}>
+                <CalendarDays size={13} />{relDay(c.publish_date)}{c.publish_time ? ` · ${c.publish_time}` : ''}
+              </span>
+            )}
+            {c.due_date && c.status !== 'pubblicato' && (
+              <span className={cx('meta', isOverdue(c.due_date) && 'meta-late')} title="Scadenza"><Clock size={13} />{relDay(c.due_date)}</span>
+            )}
+            {comp && (c.compliance === 'dubbio' || c.compliance === 'da_riscrivere') && (
+              <span className="meta" style={{ color: comp.color }} title={`Compliance: ${comp.label}`}><AlertTriangle size={13} />{comp.label}</span>
+            )}
+            <span className="grow" />
+            <Avatar profile={who} />
+          </div>}
+        </>
+      )}
+    </div>
+  )
+}
+
+export function Empty({ children }: { children: React.ReactNode }) {
+  return <div className="empty">{children}</div>
+}

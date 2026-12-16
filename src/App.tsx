@@ -1,0 +1,171 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { CalendarDays, Columns3, List, Plus, Search, Settings as Gear, X } from 'lucide-react'
+import { StoreProvider, useStore } from './lib/store'
+import type { Content } from './lib/types'
+import { cx } from './lib/utils'
+import { Login } from './components/Login'
+import { Logo } from './components/Logo'
+import { Board } from './components/Board'
+import { CalendarView } from './components/CalendarView'
+import { ListView } from './components/ListView'
+import { ContentSheet } from './components/ContentSheet'
+import { Settings } from './components/Settings'
+import { Avatar } from './components/bits'
+
+type View = 'bacheca' | 'calendario' | 'elenco' | 'impostazioni'
+const VIEWS: { id: View; label: string; icon: any }[] = [
+  { id: 'bacheca', label: 'Bacheca', icon: Columns3 },
+  { id: 'calendario', label: 'Calendario', icon: CalendarDays },
+  { id: 'elenco', label: 'Elenco', icon: List },
+  { id: 'impostazioni', label: 'Impostazioni', icon: Gear },
+]
+
+function parseHash(): { view: View; open: string | null } {
+  const [, v, id] = location.hash.split('/')
+  const view = (VIEWS.some(x => x.id === v) ? v : 'bacheca') as View
+  return { view, open: id || null }
+}
+
+interface Filters { q: string; platforms: string[]; assignee: string | null }
+const FKEY = 'studio-filters'
+
+function Shell() {
+  const { contents, platforms, profiles, me, loading, error, createContent, deleteContent } = useStore()
+  const [route, setRoute] = useState(parseHash)
+  const [fresh, setFresh] = useState<string | null>(null)
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [filters, setFilters] = useState<Filters>(() => {
+    try { return { q: '', platforms: [], assignee: null, ...JSON.parse(localStorage.getItem(FKEY) || '{}') } } catch { return { q: '', platforms: [], assignee: null } }
+  })
+  useEffect(() => { localStorage.setItem(FKEY, JSON.stringify({ platforms: filters.platforms, assignee: filters.assignee })) }, [filters])
+
+  useEffect(() => {
+    const on = () => setRoute(parseHash())
+    window.addEventListener('hashchange', on)
+    return () => window.removeEventListener('hashchange', on)
+  }, [])
+  const go = (view: View, open: string | null = null) => { location.hash = `/${view}${open ? '/' + open : ''}` }
+  const open = useCallback((id: string) => go(route.view, id), [route.view])
+
+  const close = useCallback(() => {
+    const c = contents.find(x => x.id === route.open)
+    // Discard a just-created card left completely empty.
+    if (c && c.id === fresh && !c.title.trim() && !c.script.trim() && !c.caption.trim()) deleteContent(c.id)
+    setFresh(null)
+    go(route.view)
+  }, [contents, route, fresh, deleteContent])
+
+  const newContent = useCallback(async (init: Partial<Content> = {}) => {
+    const activeFilter = filters.platforms.length === 1 ? filters.platforms : []
+    const c = await createContent({ platforms: activeFilter, assignee: me?.id ?? null, ...init })
+    setFresh(c.id)
+    go(route.view === 'impostazioni' ? 'bacheca' : route.view, c.id)
+  }, [createContent, filters.platforms, me, route.view])
+
+  // Keyboard: N = nuovo, / = cerca
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement)?.closest?.('input,textarea,select') || e.metaKey || e.ctrlKey) return
+      if (e.key === 'n') { e.preventDefault(); newContent() }
+      if (e.key === '/') { e.preventDefault(); setSearchOpen(true); setTimeout(() => document.getElementById('q')?.focus(), 0) }
+    }
+    window.addEventListener('keydown', k)
+    return () => window.removeEventListener('keydown', k)
+  }, [newContent])
+
+  const filtered = useMemo(() => {
+    const q = filters.q.trim().toLowerCase()
+    return contents.filter(c =>
+      (!filters.platforms.length || c.platforms.some(p => filters.platforms.includes(p))) &&
+      (!filters.assignee || c.assignee === filters.assignee) &&
+      (!q || c.title.toLowerCase().includes(q) || c.script.toLowerCase().includes(q) || c.caption.toLowerCase().includes(q)),
+    )
+  }, [contents, filters])
+
+  const activePlatforms = platforms.filter(p => p.active || filters.platforms.includes(p.id))
+  const anyFilter = filters.q || filters.platforms.length || filters.assignee
+  const title = VIEWS.find(v => v.id === route.view)!.label
+
+  return (
+    <div className="app">
+      <nav className="sidebar">
+        <div className="brand"><Logo /><span>Studio Contenuti</span></div>
+        <button className="btn btn-primary wide new-btn" onClick={() => newContent()}><Plus size={16} />Nuovo contenuto<kbd>N</kbd></button>
+        {VIEWS.map(v => (
+          <button key={v.id} className={cx('nav-item', route.view === v.id && 'on', v.id === 'impostazioni' && 'push-down')} onClick={() => go(v.id)}>
+            <v.icon size={18} />{v.label}
+          </button>
+        ))}
+        {me && <div className="me"><Avatar profile={me} size={26} /><span>{me.display_name}</span></div>}
+      </nav>
+
+      <main className="main">
+        <header className="topbar">
+          <h1 className="view-title">{title}</h1>
+          {route.view !== 'impostazioni' && (
+            <div className={cx('filters', searchOpen && 'search-open')}>
+              <div className="search">
+                <Search size={15} />
+                <input id="q" placeholder="Cerca titoli, copioni, didascalie" value={filters.q} onChange={e => setFilters(f => ({ ...f, q: e.target.value }))} />
+                {filters.q && <button className="icon-btn ghost tiny" onClick={() => setFilters(f => ({ ...f, q: '' }))}><X size={13} /></button>}
+              </div>
+              <div className="fgroup">
+                {activePlatforms.map(p => (
+                  <button key={p.id} className={cx('ptoggle', filters.platforms.includes(p.id) && 'on')} style={{ ['--pc' as any]: p.color }}
+                    onClick={() => setFilters(f => ({ ...f, platforms: f.platforms.includes(p.id) ? f.platforms.filter(x => x !== p.id) : [...f.platforms, p.id] }))}>
+                    {p.name}
+                  </button>
+                ))}
+              </div>
+              {profiles.length > 1 && (
+                <div className="fgroup">
+                  {profiles.map(p => (
+                    <button key={p.id} className={cx('person', filters.assignee === p.id && 'on')} title={`Solo ${p.display_name}`}
+                      onClick={() => setFilters(f => ({ ...f, assignee: f.assignee === p.id ? null : p.id }))}>
+                      <Avatar profile={p} size={20} /><span className="hide-sm">{p.display_name}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+              {anyFilter ? <button className="link-btn" onClick={() => setFilters({ q: '', platforms: [], assignee: null })}>Azzera filtri</button> : null}
+            </div>
+          )}
+          {route.view !== 'impostazioni' && (
+            <button className="icon-btn ghost mobile-only" onClick={() => setSearchOpen(s => !s)} aria-label="Filtri"><Search size={18} /></button>
+          )}
+        </header>
+
+        {error && <div className="banner">{error}</div>}
+        {loading && contents.length === 0 && <div className="loading"><span className="spinner" />Caricamento…</div>}
+
+        <div className="view">
+          {route.view === 'bacheca' && <Board items={filtered} onOpen={open} onNew={newContent} />}
+          {route.view === 'calendario' && <CalendarView items={filtered} onOpen={open} onNew={newContent} />}
+          {route.view === 'elenco' && <ListView items={filtered} onOpen={open} />}
+          {route.view === 'impostazioni' && <Settings />}
+        </div>
+      </main>
+
+      <nav className="tabbar">
+        {VIEWS.map(v => (
+          <button key={v.id} className={cx('tab', route.view === v.id && 'on')} onClick={() => go(v.id)}>
+            <v.icon size={22} /><span>{v.id === 'impostazioni' ? 'Altro' : v.label}</span>
+          </button>
+        ))}
+      </nav>
+      {route.view !== 'impostazioni' && <button className="fab" onClick={() => newContent()} aria-label="Nuovo contenuto"><Plus size={26} /></button>}
+
+      {route.open && <ContentSheet id={route.open} onClose={close} autoFocusTitle={route.open === fresh} />}
+    </div>
+  )
+}
+
+function Gate() {
+  const { user, authReady } = useStore()
+  if (!authReady) return <div className="loading full"><span className="spinner" /></div>
+  return user ? <Shell /> : <Login />
+}
+
+export default function App() {
+  return <StoreProvider><Gate /></StoreProvider>
+}

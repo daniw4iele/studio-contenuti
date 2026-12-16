@@ -1,0 +1,140 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { backend } from './backend'
+import type { AppUser, ChangeEvent, Content, Platform, Profile } from './types'
+import { DEFAULT_PLATFORMS } from './constants'
+
+interface Store {
+  user: AppUser | null
+  authReady: boolean
+  loading: boolean
+  error: string | null
+  contents: Content[]
+  platforms: Platform[]
+  profiles: Profile[]
+  me: Profile | null
+  createContent(init: Partial<Content>): Promise<Content>
+  updateContent(id: string, patch: Partial<Content>): Promise<void>
+  deleteContent(id: string): Promise<void>
+  updatePlatform(id: string, patch: Partial<Platform>): Promise<void>
+  updateProfile(id: string, patch: Partial<Profile>): Promise<void>
+  subscribe(cb: (e: ChangeEvent) => void): () => void
+  reload(): Promise<void>
+}
+
+const Ctx = createContext<Store | null>(null)
+export const useStore = () => {
+  const s = useContext(Ctx)
+  if (!s) throw new Error('StoreProvider mancante')
+  return s
+}
+
+function upsert<T extends { id: string }>(list: T[], row: T): T[] {
+  const i = list.findIndex(x => x.id === row.id)
+  if (i === -1) return [...list, row]
+  const copy = list.slice()
+  copy[i] = { ...copy[i], ...row }
+  return copy
+}
+
+export function StoreProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<AppUser | null>(null)
+  const [authReady, setAuthReady] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [contents, setContents] = useState<Content[]>([])
+  const [platforms, setPlatforms] = useState<Platform[]>([])
+  const [profiles, setProfiles] = useState<Profile[]>([])
+  const [listeners] = useState(() => new Set<(e: ChangeEvent) => void>())
+
+  useEffect(() => {
+    backend.getUser().then(u => { setUser(u); setAuthReady(true) })
+    return backend.onAuth(u => setUser(prev => (prev?.id === u?.id ? prev : u)))
+  }, [])
+
+  const reload = useCallback(async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const [c, p, pr] = await Promise.all([
+        backend.select<Content>('contents'),
+        backend.select<Platform>('platforms'),
+        backend.select<Profile>('profiles'),
+      ])
+      setContents(c)
+      setPlatforms(p.length ? p : DEFAULT_PLATFORMS)
+      setProfiles(pr)
+    } catch (e: any) {
+      setError(e?.message ?? 'Errore di caricamento')
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!user) return
+    reload()
+    const unsub = backend.subscribe(e => {
+      if (e.table === 'contents') {
+        if (e.type === 'DELETE') setContents(l => l.filter(x => x.id !== e.oldId))
+        else setContents(l => upsert(l, e.row))
+      } else if (e.table === 'platforms' && e.type !== 'DELETE') setPlatforms(l => upsert(l, e.row))
+      else if (e.table === 'profiles' && e.type !== 'DELETE') setProfiles(l => upsert(l, e.row))
+      listeners.forEach(l => l(e))
+    })
+    // When the app comes back to the foreground (iPhone), refresh to catch anything missed.
+    const onVis = () => { if (document.visibilityState === 'visible') reload() }
+    document.addEventListener('visibilitychange', onVis)
+    return () => { unsub(); document.removeEventListener('visibilitychange', onVis) }
+  }, [user, reload, listeners])
+
+  const createContent = useCallback(async (init: Partial<Content>) => {
+    const row: Partial<Content> = {
+      title: '', status: 'idea', platforms: [], format: null, publish_date: null, publish_time: null, due_date: null,
+      assignee: null, origin: 'noi', script: '', caption: '', hashtags: '', links: [], compliance: 'non_controllata',
+      compliance_note: '', notes: '', position: Date.now(), ...init,
+    }
+    const [created] = await backend.insert<Content>('contents', [row])
+    setContents(l => upsert(l, created))
+    return created
+  }, [])
+
+  const updateContent = useCallback(async (id: string, patch: Partial<Content>) => {
+    let prev: Content | undefined
+    setContents(l => l.map(x => (x.id === id ? ((prev = x), { ...x, ...patch }) : x)))
+    try {
+      const saved = await backend.update<Content>('contents', id, patch)
+      setContents(l => upsert(l, saved))
+    } catch (e: any) {
+      if (prev) setContents(l => upsert(l, prev!))
+      setError('Modifica non salvata: ' + (e?.message ?? 'errore'))
+    }
+  }, [])
+
+  const deleteContent = useCallback(async (id: string) => {
+    setContents(l => l.filter(x => x.id !== id))
+    await backend.remove('contents', id)
+  }, [])
+
+  const updatePlatform = useCallback(async (id: string, patch: Partial<Platform>) => {
+    setPlatforms(l => l.map(x => (x.id === id ? { ...x, ...patch } : x)))
+    await backend.update<Platform>('platforms', id, patch)
+  }, [])
+
+  const updateProfile = useCallback(async (id: string, patch: Partial<Profile>) => {
+    setProfiles(l => l.map(x => (x.id === id ? { ...x, ...patch } : x)))
+    await backend.update<Profile>('profiles', id, patch)
+  }, [])
+
+  const subscribe = useCallback((cb: (e: ChangeEvent) => void) => {
+    listeners.add(cb)
+    return () => { listeners.delete(cb) }
+  }, [listeners])
+
+  const me = useMemo(() => profiles.find(p => p.id === user?.id) ?? null, [profiles, user])
+
+  const value: Store = {
+    user, authReady, loading, error, contents, platforms: [...platforms].sort((a, b) => a.position - b.position), profiles, me,
+    createContent, updateContent, deleteContent, updatePlatform, updateProfile, subscribe, reload,
+  }
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>
+}

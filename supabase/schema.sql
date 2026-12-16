@@ -1,0 +1,145 @@
+-- Studio Contenuti: schema Supabase
+-- Accesso consentito solo alle email elencate in public.allowed_emails.
+
+create extension if not exists pgcrypto;
+
+-- ---------- Accesso ----------
+create table if not exists public.allowed_emails (
+  email text primary key
+);
+
+create or replace function public.is_member() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from public.allowed_emails
+    where lower(email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+  );
+$$;
+
+-- ---------- Profili ----------
+create table if not exists public.profiles (
+  id uuid primary key references auth.users on delete cascade,
+  display_name text not null default '',
+  color text not null default '#0090FF'
+);
+
+create or replace function public.handle_new_user() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.profiles (id, display_name)
+  values (new.id, split_part(new.email, '@', 1))
+  on conflict (id) do nothing;
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- ---------- Piattaforme ----------
+create table if not exists public.platforms (
+  id text primary key,
+  name text not null,
+  color text not null,
+  active boolean not null default true,
+  position int not null default 0
+);
+
+insert into public.platforms (id, name, color, active, position) values
+  ('youtube', 'YouTube', '#E5484D', true, 1),
+  ('instagram', 'Instagram', '#D6409F', true, 2),
+  ('tiktok', 'TikTok', '#1C1C1F', true, 3),
+  ('linkedin', 'LinkedIn', '#0A66C2', false, 4)
+on conflict (id) do nothing;
+
+-- ---------- Contenuti ----------
+do $$ begin
+  create type public.content_status as enum ('idea','bozza','da_creare','da_approvare','programmato','pubblicato');
+exception when duplicate_object then null; end $$;
+
+create table if not exists public.contents (
+  id uuid primary key default gen_random_uuid(),
+  title text not null default '',
+  status public.content_status not null default 'idea',
+  platforms text[] not null default '{}',
+  format text,
+  publish_date date,
+  publish_time text,
+  due_date date,
+  assignee uuid references public.profiles(id) on delete set null,
+  origin text not null default 'noi' check (origin in ('noi','claude')),
+  script text not null default '',
+  caption text not null default '',
+  hashtags text not null default '',
+  links jsonb not null default '[]'::jsonb,
+  compliance text not null default 'non_controllata'
+    check (compliance in ('non_controllata','superata','da_riscrivere','dubbio')),
+  compliance_note text not null default '',
+  notes text not null default '',
+  position double precision not null default 0,
+  notion_id text unique,
+  created_by uuid default auth.uid() references public.profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists contents_status_idx on public.contents (status);
+create index if not exists contents_date_idx on public.contents (publish_date);
+
+create or replace function public.touch_updated_at() returns trigger
+language plpgsql as $$ begin new.updated_at = now(); return new; end; $$;
+
+drop trigger if exists contents_touch on public.contents;
+create trigger contents_touch before update on public.contents
+  for each row execute function public.touch_updated_at();
+
+-- ---------- Checklist e commenti ----------
+create table if not exists public.checklist_items (
+  id uuid primary key default gen_random_uuid(),
+  content_id uuid not null references public.contents on delete cascade,
+  text text not null default '',
+  done boolean not null default false,
+  position double precision not null default 0,
+  created_at timestamptz not null default now()
+);
+create index if not exists checklist_content_idx on public.checklist_items (content_id);
+
+create table if not exists public.comments (
+  id uuid primary key default gen_random_uuid(),
+  content_id uuid not null references public.contents on delete cascade,
+  author uuid default auth.uid() references public.profiles(id) on delete set null,
+  body text not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists comments_content_idx on public.comments (content_id);
+
+-- ---------- Sicurezza (RLS) ----------
+alter table public.allowed_emails enable row level security;
+alter table public.profiles enable row level security;
+alter table public.platforms enable row level security;
+alter table public.contents enable row level security;
+alter table public.checklist_items enable row level security;
+alter table public.comments enable row level security;
+
+do $$
+declare t text;
+begin
+  foreach t in array array['profiles','platforms','contents','checklist_items','comments'] loop
+    execute format('drop policy if exists "membri" on public.%I', t);
+    execute format(
+      'create policy "membri" on public.%I for all to authenticated using (public.is_member()) with check (public.is_member())', t);
+  end loop;
+end $$;
+
+-- ---------- Realtime ----------
+do $$
+declare t text;
+begin
+  foreach t in array array['profiles','platforms','contents','checklist_items','comments'] loop
+    begin
+      execute format('alter publication supabase_realtime add table public.%I', t);
+    exception when duplicate_object then null;
+    end;
+  end loop;
+end $$;
