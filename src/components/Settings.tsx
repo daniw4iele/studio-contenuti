@@ -11,6 +11,13 @@ export function Settings() {
   const { me, user, platforms, updatePlatform, updateProfile, contents, reload } = useStore()
   const [name, setName] = useState(me?.display_name ?? '')
   const [importMsg, setImportMsg] = useState<string | null>(null)
+  const [pw, setPw] = useState('')
+  const [pwMsg, setPwMsg] = useState<string | null>(null)
+  const changePw = async () => {
+    if (pw.length < 8) { setPwMsg('Almeno 8 caratteri.'); return }
+    try { await backend.changePassword(pw); setPw(''); setPwMsg('Password aggiornata.') }
+    catch (e: any) { setPwMsg('Non riuscito: ' + e.message) }
+  }
 
   const importFile = async (f: File) => {
     try {
@@ -44,6 +51,12 @@ export function Settings() {
             </div>
           </>
         ) : <p className="muted-text small">Profilo non trovato.</p>}
+        <div className="lbl">Nuova password</div>
+        <div className="link-new">
+          <input className="field boxed" type="password" autoComplete="new-password" value={pw} onChange={e => setPw(e.target.value)} placeholder="Almeno 8 caratteri" />
+          <button className="btn btn-quiet" onClick={changePw} disabled={!pw}>Cambia</button>
+        </div>
+        {pwMsg && <p className="small">{pwMsg}</p>}
       </section>
 
       <section className="panel">

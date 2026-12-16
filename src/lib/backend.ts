@@ -13,6 +13,7 @@ export interface Backend {
   onAuth(cb: (u: AppUser | null) => void): () => void
   signIn(email: string, password: string): Promise<void>
   signOut(): Promise<void>
+  changePassword(pw: string): Promise<void>
   select<T>(table: TableName, filter?: Record<string, string>): Promise<T[]>
   insert<T>(table: TableName, rows: Partial<T>[]): Promise<T[]>
   update<T>(table: TableName, id: string, patch: Partial<T>): Promise<T>
@@ -42,6 +43,10 @@ function supabaseBackend(sb: SupabaseClient): Backend {
       if (error) throw new Error(error.message === 'Invalid login credentials' ? 'Email o password non corretti' : error.message)
     },
     async signOut() { await sb.auth.signOut() },
+    async changePassword(password) {
+      const { error } = await sb.auth.updateUser({ password })
+      if (error) throw new Error(error.message)
+    },
     async select(table, filter) {
       const all: any[] = []
       const page = 1000
@@ -114,6 +119,7 @@ function demoBackend(): Backend {
       authListeners.forEach(l => l(u))
     },
     async signOut() { localStorage.removeItem(userKey); authListeners.forEach(l => l(null)) },
+    async changePassword() {},
     async select(table, filter) {
       const rows = load()[table] ?? []
       return rows.filter(r => Object.entries(filter ?? {}).every(([k, v]) => r[k] === v))
