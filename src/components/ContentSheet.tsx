@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { X, Trash2, Copy, Link2, Plus, Check, ExternalLink, Send, Sparkles, Users } from 'lucide-react'
+import { X, Trash2, Copy, Link2, Plus, Check, ExternalLink, Send, Sparkles, Users, BadgeCheck } from 'lucide-react'
 import { backend } from '../lib/backend'
 import { COMPLIANCE, FORMATS, STATUSES } from '../lib/constants'
 import { useStore } from '../lib/store'
@@ -172,7 +172,7 @@ function Links({ links, onSave }: { links: LinkItem[]; onSave(l: LinkItem[]): vo
 }
 
 export function ContentSheet({ id, onClose, autoFocusTitle }: { id: string; onClose(): void; autoFocusTitle?: boolean }) {
-  const { contents, platforms, profiles, updateContent, deleteContent, createContent } = useStore()
+  const { contents, platforms, profiles, updateContent, deleteContent, createContent, canApprove } = useStore()
   const c = contents.find(x => x.id === id)
   const [confirmDel, setConfirmDel] = useState(false)
   useEffect(() => {
@@ -206,7 +206,7 @@ export function ContentSheet({ id, onClose, autoFocusTitle }: { id: string; onCl
           <div className="sheet-actions">
             <button className="icon-btn ghost" title="Duplica" onClick={async () => {
               const { id: _i, created_at: _c, updated_at: _u, notion_id: _n, created_by: _b, ...rest } = c
-              await createContent({ ...rest, title: c.title + ' (copia)', compliance: 'non_controllata', compliance_checks: {}, position: Date.now() })
+              await createContent({ ...rest, title: c.title + ' (copia)', compliance: 'non_controllata', compliance_checks: {}, approved: false, approved_at: null, approved_by: null, position: Date.now() })
             }}><Copy size={17} /></button>
             {confirmDel ? (
               <span className="confirm">Eliminare?
@@ -273,6 +273,20 @@ export function ContentSheet({ id, onClose, autoFocusTitle }: { id: string; onCl
               </div>
             </div>
 
+            <label className="prop-label">Approvato da Daniele</label>
+            <div className="prop col">
+              {canApprove ? (
+                <div className="seg small">
+                  <button className={cx(!c.approved && 'on')} onClick={() => c.approved && save({ approved: false })}>No</button>
+                  <button className={cx(c.approved && 'on', 'seg-yes')} onClick={() => !c.approved && save({ approved: true })}><BadgeCheck size={13} /> Sì</button>
+                </div>
+              ) : (
+                <span className={cx('approval', c.approved && 'yes')}>
+                  {c.approved ? <><BadgeCheck size={14} /> Sì{c.approved_at ? `, il ${new Date(c.approved_at).toLocaleDateString('it-IT')}` : ''}</> : 'No: lo decide solo Daniele'}
+                </span>
+              )}
+            </div>
+
             <label className="prop-label">Compliance</label>
             <div className="prop col">
               <div className="chips">
@@ -290,7 +304,7 @@ export function ContentSheet({ id, onClose, autoFocusTitle }: { id: string; onCl
           </div>
 
           <MetricsSection key={'m' + c.id} c={c} />
-          <ComplianceCheck key={c.id} c={c} save={save} />
+          {!!c.compliance_checks?.answers && <ComplianceCheck key={c.id} c={c} save={save} />}
 
           <section className="sec">
             <div className="sec-head"><h4>Copione</h4><span className="muted-text small">{wordCount(c.script)}</span></div>

@@ -21,6 +21,9 @@ export interface Content {
   compliance: Compliance
   compliance_note: string
   compliance_checks: ComplianceChecks
+  approved: boolean            // «Approvato da Daniele»: lo imposta solo Daniele
+  approved_at: string | null
+  approved_by: string | null
   notes: string
   position: number
   notion_id: string | null
@@ -34,9 +37,21 @@ export interface Profile { id: string; display_name: string; color: string }
 export interface ChecklistItem { id: string; content_id: string; text: string; done: boolean; position: number; created_at: string }
 export interface Comment { id: string; content_id: string; author: string | null; body: string; created_at: string }
 
+export interface Doc {
+  id: string
+  slug: string
+  title: string
+  area: string
+  owner: string        // chi può scriverla: 'daniele', 'alina', 'claude-social', 'claude-youtube', 'tutti'
+  body: string
+  position: number
+  updated_at: string
+  updated_by: string | null
+}
+
 export interface AppUser { id: string; email: string }
 
-export type TableName = 'contents' | 'platforms' | 'profiles' | 'checklist_items' | 'comments' | 'metrics'
+export type TableName = 'contents' | 'platforms' | 'profiles' | 'checklist_items' | 'comments' | 'metrics' | 'docs'
 export interface ChangeEvent { table: TableName; type: 'INSERT' | 'UPDATE' | 'DELETE'; row: any; oldId?: string }
 
 export type CheckAnswer = 'si' | 'no'

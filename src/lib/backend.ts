@@ -24,7 +24,7 @@ export interface Backend {
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
 
-const TABLES: TableName[] = ['contents', 'platforms', 'profiles', 'checklist_items', 'comments', 'metrics']
+const TABLES: TableName[] = ['contents', 'platforms', 'profiles', 'checklist_items', 'comments', 'metrics', 'docs']
 
 function supabaseBackend(sb: SupabaseClient): Backend {
   const toUser = (u: any): AppUser | null => (u ? { id: u.id, email: u.email ?? '' } : null)
@@ -88,7 +88,7 @@ function supabaseBackend(sb: SupabaseClient): Backend {
 }
 
 // ---------- Demo backend ----------
-const LS = 'studio-demo-v2'
+const LS = 'studio-demo-v3'
 const uid = () => crypto.randomUUID()
 const nowIso = () => new Date().toISOString()
 
@@ -126,7 +126,7 @@ function demoBackend(): Backend {
     },
     async insert(table, rows) {
       const db = load()
-      const out = rows.map(r => ({ id: uid(), created_at: nowIso(), updated_at: nowIso(), created_by: getU()?.id ?? null, ...r }))
+      const out = rows.map(r => ({ id: uid(), created_at: nowIso(), updated_at: nowIso(), created_by: getU()?.id ?? null, ...r, ...(table === 'contents' ? { approved: false, approved_at: null, approved_by: null } : {}) }))
       db[table] = [...(db[table] ?? []), ...out]
       save(db)
       out.forEach(row => emit({ table, type: 'INSERT', row }))
@@ -135,7 +135,9 @@ function demoBackend(): Backend {
     async update(table, id, patch) {
       const db = load()
       let row: any
-      db[table] = db[table].map(r => (r.id === id ? (row = { ...r, ...patch, updated_at: nowIso() }) : r))
+      const extra: any = table === 'contents' && 'approved' in (patch as any)
+        ? ((patch as any).approved ? { approved_at: nowIso(), approved_by: getU()?.id ?? null } : { approved_at: null, approved_by: null }) : {}
+      db[table] = db[table].map(r => (r.id === id ? (row = { ...r, ...patch, ...extra, updated_at: nowIso() }) : r))
       save(db)
       emit({ table, type: 'UPDATE', row })
       return row
@@ -162,7 +164,7 @@ function seed(): Record<TableName, any[]> {
   }
   const base = {
     format: null, publish_time: null, due_date: null, assignee: null, origin: 'noi', script: '', caption: '', hashtags: '',
-    links: [], compliance: 'non_controllata', compliance_note: '', compliance_checks: {}, notes: '', position: 0, notion_id: null, created_by: 'demo-1',
+    links: [], compliance: 'non_controllata', compliance_note: '', compliance_checks: {}, approved: false, approved_at: null, approved_by: null, notes: '', position: 0, notion_id: null, created_by: 'demo-1',
     created_at: nowIso(), updated_at: nowIso(),
   }
   const items: any[] = [
@@ -193,6 +195,11 @@ function seed(): Record<TableName, any[]> {
     ],
     checklist_items: [],
     comments: [],
+    docs: [
+      { id: uid(), slug: 'regole', title: 'Regole', area: 'regole', owner: 'daniele', position: 1, updated_at: nowIso(), updated_by: 'daniele',
+        body: 'Pagina di riferimento per scrivere e controllare le bozze.\n\n**Nessun contenuto è approvato.** Ogni bozza nasce con «Approvato da Daniele» = no.\n\n## 1. Checklist dei 10 controlli\n\nIl contenuto passa se TUTTE le risposte sono "no".\n\n1. Nomina uno strumento specifico?\n2. Confronta strumenti?\n3. Mostra un portafoglio o una asset allocation?\n\n## 2. Vincoli legali\n\n- Solo contenuti **generici ed educativi**.\n- Il nome della banca non compare nei contenuti social.' },
+      { id: uid(), slug: 'stato-contenuti', title: 'Stato - Contenuti', area: 'stato', owner: 'claude-social', position: 2, updated_at: nowIso(), updated_by: 'claude-social', body: '## Prossimo passo\n\nEsempio di pagina scritta da Claude.' },
+    ],
   }
 }
 

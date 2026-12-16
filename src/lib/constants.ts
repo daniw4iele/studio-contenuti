@@ -43,3 +43,14 @@ export const COMPLIANCE_DUTIES: { id: string; text: string }[] = [
   { id: 'b1', text: 'Il nome della banca non compare nel contenuto' },
   { id: 'b2', text: 'Nessun materiale che richiami la banca (loghi, grafiche) senza autorizzazione' },
 ]
+
+// Solo questo account può mettere «Approvato da Daniele» = sì (regola applicata anche dal database)
+export const APPROVER_IDS = ['1cd930fb-43ee-4519-8e16-507d82ee6d14', 'demo-1']
+
+export const DOC_AREAS: { id: string; label: string }[] = [
+  { id: 'regole', label: 'Regole' },
+  { id: 'contesto', label: 'Contesto' },
+  { id: 'stato', label: 'Stati e storici' },
+  { id: 'instagram', label: 'Instagram' },
+  { id: 'youtube', label: 'YouTube' },
+]

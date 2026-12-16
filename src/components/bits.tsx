@@ -3,7 +3,7 @@ import { statusById, COMPLIANCE } from '../lib/constants'
 import { useSyncExternalStore } from 'react'
 import { initials, relDay, isOverdue, cx, subscribeSeen, getSeenSnapshot } from '../lib/utils'
 import { useStore } from '../lib/store'
-import { Sparkles, CalendarDays, AlertTriangle, Clock, ShieldAlert } from 'lucide-react'
+import { Sparkles, CalendarDays, AlertTriangle, Clock, ShieldAlert, BadgeCheck, CircleDashed } from 'lucide-react'
 
 export function PlatformChip({ p, small }: { p: Platform; small?: boolean }) {
   return (
@@ -43,6 +43,7 @@ export function ContentCard({ c, onOpen, compact, dragging }: { c: Content; onOp
   const seenSet = useSyncExternalStore(subscribeSeen, getSeenSnapshot)
   const fresh = c.origin === 'claude' && !seenSet.has(c.id)
   const unchecked = (c.status === 'da_approvare' || c.status === 'programmato') && c.compliance === 'non_controllata'
+  const awaiting = c.status === 'da_approvare' || c.status === 'programmato'
   const late = c.status !== 'pubblicato' && c.status !== 'programmato' && isOverdue(c.publish_date)
   return (
     <div className={cx('card', compact && 'card-compact', dragging && 'card-dragging')} onClick={onOpen} role="button" tabIndex={0}
@@ -63,7 +64,7 @@ export function ContentCard({ c, onOpen, compact, dragging }: { c: Content; onOp
               : <span className="claude-tag" title="Proposto da Claude"><Sparkles size={12} /></span>)}
           </div>
           <div className="card-title">{c.title || 'Senza titolo'}</div>
-          {(c.publish_date || (c.due_date && c.status !== 'pubblicato') || who || unchecked || c.compliance === 'dubbio' || c.compliance === 'da_riscrivere') && <div className="card-meta">
+          {(c.publish_date || (c.due_date && c.status !== 'pubblicato') || who || awaiting || unchecked || c.compliance === 'dubbio' || c.compliance === 'da_riscrivere') && <div className="card-meta">
             {c.publish_date && (
               <span className={cx('meta', late && 'meta-late')}>
                 <CalendarDays size={13} />{relDay(c.publish_date)}{c.publish_time ? ` · ${c.publish_time}` : ''}
@@ -75,6 +76,9 @@ export function ContentCard({ c, onOpen, compact, dragging }: { c: Content; onOp
             {comp && (c.compliance === 'dubbio' || c.compliance === 'da_riscrivere') && (
               <span className="meta" style={{ color: comp.color }} title={`Compliance: ${comp.label}`}><AlertTriangle size={13} />{comp.label}</span>
             )}
+            {awaiting && (c.approved
+              ? <span className="meta meta-approved" title="Approvata da Daniele"><BadgeCheck size={13} />Approvata</span>
+              : <span className="meta meta-unchecked" title="Non ancora approvata da Daniele"><CircleDashed size={13} />Non approvata</span>)}
             {unchecked && <span className="meta meta-unchecked" title="Compliance non ancora controllata"><ShieldAlert size={13} />Da controllare</span>}
             <span className="grow" />
             <Avatar profile={who} />

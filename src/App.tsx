@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
-import { BarChart3, CalendarDays, Columns3, List, Plus, Search, Settings as Gear, Sparkles, X } from 'lucide-react'
+import { BarChart3, BookOpen, CalendarDays, Columns3, List, Plus, Search, Settings as Gear, Sparkles, X } from 'lucide-react'
 import { StoreProvider, useStore } from './lib/store'
 import type { Content } from './lib/types'
 import { cx, subscribeSeen, getSeenSnapshot } from './lib/utils'
@@ -11,14 +11,16 @@ import { ListView } from './components/ListView'
 import { ContentSheet } from './components/ContentSheet'
 import { Settings } from './components/Settings'
 import { ResultsView } from './components/ResultsView'
+import { DocsView } from './components/DocsView'
 import { Avatar } from './components/bits'
 
-type View = 'bacheca' | 'calendario' | 'elenco' | 'risultati' | 'impostazioni'
+type View = 'bacheca' | 'calendario' | 'elenco' | 'risultati' | 'documenti' | 'impostazioni'
 const VIEWS: { id: View; label: string; icon: any }[] = [
   { id: 'bacheca', label: 'Bacheca', icon: Columns3 },
   { id: 'calendario', label: 'Calendario', icon: CalendarDays },
   { id: 'elenco', label: 'Elenco', icon: List },
   { id: 'risultati', label: 'Risultati', icon: BarChart3 },
+  { id: 'documenti', label: 'Documenti', icon: BookOpen },
   { id: 'impostazioni', label: 'Impostazioni', icon: Gear },
 ]
 
@@ -108,7 +110,7 @@ function Shell() {
       <main className="main">
         <header className="topbar">
           <h1 className="view-title">{title}</h1>
-          {route.view !== 'impostazioni' && (
+          {route.view !== 'impostazioni' && route.view !== 'documenti' && (
             <div className={cx('filters', searchOpen && 'search-open')}>
               <div className="search">
                 <Search size={15} />
@@ -141,7 +143,7 @@ function Shell() {
               {anyFilter ? <button className="link-btn" onClick={() => setFilters({ q: '', platforms: [], assignee: null, claude: false })}>Azzera filtri</button> : null}
             </div>
           )}
-          {route.view !== 'impostazioni' && (
+          {route.view !== 'impostazioni' && route.view !== 'documenti' && (
             <button className="icon-btn ghost mobile-only" onClick={() => setSearchOpen(s => !s)} aria-label="Filtri"><Search size={18} /></button>
           )}
         </header>
@@ -154,6 +156,7 @@ function Shell() {
           {route.view === 'calendario' && <CalendarView items={filtered} onOpen={open} onNew={newContent} />}
           {route.view === 'elenco' && <ListView items={filtered} onOpen={open} />}
           {route.view === 'risultati' && <ResultsView items={filtered} onOpen={open} platformFilter={filters.platforms} />}
+          {route.view === 'documenti' && <DocsView />}
           {route.view === 'impostazioni' && <Settings />}
         </div>
       </main>
@@ -165,7 +168,7 @@ function Shell() {
           </button>
         ))}
       </nav>
-      {route.view !== 'impostazioni' && <button className="fab" onClick={() => newContent()} aria-label="Nuovo contenuto"><Plus size={26} /></button>}
+      {route.view !== 'impostazioni' && route.view !== 'documenti' && <button className="fab" onClick={() => newContent()} aria-label="Nuovo contenuto"><Plus size={26} /></button>}
 
       {route.open && <ContentSheet id={route.open} onClose={close} autoFocusTitle={route.open === fresh} />}
     </div>

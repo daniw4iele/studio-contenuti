@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { backend } from './backend'
-import type { AppUser, ChangeEvent, Content, Metric, Platform, Profile } from './types'
-import { DEFAULT_PLATFORMS } from './constants'
+import type { AppUser, ChangeEvent, Content, Doc, Metric, Platform, Profile } from './types'
+import { APPROVER_IDS, DEFAULT_PLATFORMS } from './constants'
 
 interface Store {
   user: AppUser | null
@@ -13,6 +13,11 @@ interface Store {
   profiles: Profile[]
   me: Profile | null
   metrics: Metric[]
+  docs: Doc[]
+  canApprove: boolean
+  saveDoc(id: string, patch: Partial<Doc>): Promise<void>
+  createDoc(init: Partial<Doc>): Promise<Doc>
+  removeDoc(id: string): Promise<void>
   addMetric(m: Partial<Metric>): Promise<void>
   removeMetric(id: string): Promise<void>
   createContent(init: Partial<Content>): Promise<Content>
@@ -48,6 +53,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [platforms, setPlatforms] = useState<Platform[]>([])
   const [profiles, setProfiles] = useState<Profile[]>([])
   const [metrics, setMetrics] = useState<Metric[]>([])
+  const [docs, setDocs] = useState<Doc[]>([])
   const [listeners] = useState(() => new Set<(e: ChangeEvent) => void>())
 
   useEffect(() => {
@@ -59,13 +65,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setLoading(true)
     setError(null)
     try {
-      const [c, p, pr, m] = await Promise.all([
+      const [c, p, pr, m, dc] = await Promise.all([
         backend.select<Content>('contents'),
         backend.select<Platform>('platforms'),
         backend.select<Profile>('profiles'),
         backend.select<Metric>('metrics').catch(() => [] as Metric[]),
+        backend.select<Doc>('docs').catch(() => [] as Doc[]),
       ])
       setMetrics(m)
+      setDocs(dc)
       setContents(c)
       setPlatforms(p.length ? p : DEFAULT_PLATFORMS)
       setProfiles(pr)
@@ -85,7 +93,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         else setContents(l => upsert(l, e.row))
       } else if (e.table === 'platforms' && e.type !== 'DELETE') setPlatforms(l => upsert(l, e.row))
       else if (e.table === 'profiles' && e.type !== 'DELETE') setProfiles(l => upsert(l, e.row))
-      else if (e.table === 'metrics') {
+      else if (e.table === 'docs') {
+        if (e.type === 'DELETE') setDocs(l => l.filter(x => x.id !== e.oldId))
+        else setDocs(l => upsert(l, e.row))
+      } else if (e.table === 'metrics') {
         if (e.type === 'DELETE') setMetrics(l => l.filter(x => x.id !== e.oldId))
         else setMetrics(l => upsert(l, e.row))
       }
@@ -101,7 +112,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const row: Partial<Content> = {
       title: '', status: 'idea', platforms: [], format: null, publish_date: null, publish_time: null, due_date: null,
       assignee: null, origin: 'noi', script: '', caption: '', hashtags: '', links: [], compliance: 'non_controllata',
-      compliance_note: '', compliance_checks: {}, notes: '', position: Date.now(), ...init,
+      compliance_note: '', compliance_checks: {}, approved: false, approved_at: null, approved_by: null, notes: '', position: Date.now(), ...init,
     }
     const [created] = await backend.insert<Content>('contents', [row])
     setContents(l => upsert(l, created))
@@ -147,6 +158,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     await backend.remove('metrics', id)
   }, [])
 
+  const saveDoc = useCallback(async (id: string, patch: Partial<Doc>) => {
+    const full = { ...patch, updated_at: new Date().toISOString() }
+    setDocs(l => l.map(x => (x.id === id ? { ...x, ...full } : x)))
+    try { await backend.update<Doc>('docs', id, full) } catch (e: any) { setError('Pagina non salvata: ' + (e?.message ?? 'errore')); reload() }
+  }, [reload])
+
+  const createDoc = useCallback(async (init: Partial<Doc>) => {
+    const [row] = await backend.insert<Doc>('docs', [{ title: '', area: 'contesto', owner: 'daniele', body: '', position: 50, ...init }])
+    setDocs(l => upsert(l, row))
+    return row
+  }, [])
+
+  const removeDoc = useCallback(async (id: string) => {
+    setDocs(l => l.filter(x => x.id !== id))
+    await backend.remove('docs', id)
+  }, [])
+
   const subscribe = useCallback((cb: (e: ChangeEvent) => void) => {
     listeners.add(cb)
     return () => { listeners.delete(cb) }
@@ -155,7 +183,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const me = useMemo(() => profiles.find(p => p.id === user?.id) ?? null, [profiles, user])
 
   const value: Store = {
-    user, authReady, loading, error, contents, platforms: [...platforms].sort((a, b) => a.position - b.position), profiles, me, metrics, addMetric, removeMetric,
+    user, authReady, loading, error, contents, platforms: [...platforms].sort((a, b) => a.position - b.position), profiles, me, metrics, docs, canApprove: !!user && APPROVER_IDS.includes(user.id), saveDoc, createDoc, removeDoc, addMetric, removeMetric,
     createContent, updateContent, deleteContent, updatePlatform, updateProfile, subscribe, reload,
   }
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
