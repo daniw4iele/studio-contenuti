@@ -146,3 +146,6 @@ end $$;
 
 -- Metriche e aggiornamento notturno YouTube (vedi migrations su Supabase: metrics, youtube_sync_cron)
 -- cron: 'youtube-sync-notte' alle 03:17 UTC chiama private.run_youtube_sync() -> edge function youtube-sync
+
+-- Instagram: la funzione instagram-sync (secret IG_ACCESS_TOKEN, token utente di sistema Meta) gira ogni notte alle 03:27 UTC
+-- tramite pg_cron job 'instagram-sync-notte' -> private.run_instagram_sync(). Source delle metriche: 'instagram'.
