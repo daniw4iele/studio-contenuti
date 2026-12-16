@@ -21,10 +21,14 @@ async function graph(path: string, params: Record<string, string>, token: string
 async function findIgUser(token: string): Promise<string> {
   const env = Deno.env.get('IG_USER_ID')
   if (env) return env
-  const res = await graph('/me/accounts', { fields: 'instagram_business_account{id,username}', limit: '100' }, token)
-  const accts = (res.data ?? []).map((p: any) => p.instagram_business_account).filter(Boolean)
+  const res = await graph('/me/accounts', { fields: 'name,instagram_business_account{id,username},connected_instagram_account{id,username}', limit: '100' }, token)
+  const accts = (res.data ?? []).flatMap((p: any) => [p.instagram_business_account, p.connected_instagram_account]).filter(Boolean)
   const ig = accts.find((a: any) => a.username === USERNAME) ?? accts[0]
-  if (!ig) throw new Error('Nessun account Instagram collegato al token')
+  if (!ig) {
+    // Account Instagram del portfolio non collegato a una Pagina: provo l'ID della risorsa business
+    try { const r = await graph('/103112912453374', { fields: 'id,username' }, token); if (r.username) return r.id } catch (e) { throw new Error('Prova ID diretto: ' + String(e)) }
+  }
+  if (!ig) throw new Error('Nessun account Instagram collegato al token. Pagine viste: ' + JSON.stringify((res.data ?? []).map((p: any) => p.name)))
   return ig.id
 }
 
