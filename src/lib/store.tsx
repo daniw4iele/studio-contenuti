@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { backend } from './backend'
-import type { AppUser, ChangeEvent, Content, Platform, Profile } from './types'
+import type { AppUser, ChangeEvent, Content, Metric, Platform, Profile } from './types'
 import { DEFAULT_PLATFORMS } from './constants'
 
 interface Store {
@@ -12,6 +12,9 @@ interface Store {
   platforms: Platform[]
   profiles: Profile[]
   me: Profile | null
+  metrics: Metric[]
+  addMetric(m: Partial<Metric>): Promise<void>
+  removeMetric(id: string): Promise<void>
   createContent(init: Partial<Content>): Promise<Content>
   updateContent(id: string, patch: Partial<Content>): Promise<void>
   deleteContent(id: string): Promise<void>
@@ -44,6 +47,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [contents, setContents] = useState<Content[]>([])
   const [platforms, setPlatforms] = useState<Platform[]>([])
   const [profiles, setProfiles] = useState<Profile[]>([])
+  const [metrics, setMetrics] = useState<Metric[]>([])
   const [listeners] = useState(() => new Set<(e: ChangeEvent) => void>())
 
   useEffect(() => {
@@ -55,11 +59,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setLoading(true)
     setError(null)
     try {
-      const [c, p, pr] = await Promise.all([
+      const [c, p, pr, m] = await Promise.all([
         backend.select<Content>('contents'),
         backend.select<Platform>('platforms'),
         backend.select<Profile>('profiles'),
+        backend.select<Metric>('metrics').catch(() => [] as Metric[]),
       ])
+      setMetrics(m)
       setContents(c)
       setPlatforms(p.length ? p : DEFAULT_PLATFORMS)
       setProfiles(pr)
@@ -79,6 +85,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         else setContents(l => upsert(l, e.row))
       } else if (e.table === 'platforms' && e.type !== 'DELETE') setPlatforms(l => upsert(l, e.row))
       else if (e.table === 'profiles' && e.type !== 'DELETE') setProfiles(l => upsert(l, e.row))
+      else if (e.table === 'metrics') {
+        if (e.type === 'DELETE') setMetrics(l => l.filter(x => x.id !== e.oldId))
+        else setMetrics(l => upsert(l, e.row))
+      }
       listeners.forEach(l => l(e))
     })
     // When the app comes back to the foreground (iPhone), refresh to catch anything missed.
@@ -125,6 +135,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     await backend.update<Profile>('profiles', id, patch)
   }, [])
 
+  const addMetric = useCallback(async (m: Partial<Metric>) => {
+    try {
+      const [row] = await backend.insert<Metric>('metrics', [m])
+      setMetrics(l => upsert(l, row))
+    } catch (e: any) { setError('Numeri non salvati: ' + (e?.message ?? 'errore')) }
+  }, [])
+
+  const removeMetric = useCallback(async (id: string) => {
+    setMetrics(l => l.filter(x => x.id !== id))
+    await backend.remove('metrics', id)
+  }, [])
+
   const subscribe = useCallback((cb: (e: ChangeEvent) => void) => {
     listeners.add(cb)
     return () => { listeners.delete(cb) }
@@ -133,7 +155,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const me = useMemo(() => profiles.find(p => p.id === user?.id) ?? null, [profiles, user])
 
   const value: Store = {
-    user, authReady, loading, error, contents, platforms: [...platforms].sort((a, b) => a.position - b.position), profiles, me,
+    user, authReady, loading, error, contents, platforms: [...platforms].sort((a, b) => a.position - b.position), profiles, me, metrics, addMetric, removeMetric,
     createContent, updateContent, deleteContent, updatePlatform, updateProfile, subscribe, reload,
   }
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>

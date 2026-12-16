@@ -7,6 +7,7 @@ import type { ChecklistItem, Comment, Content, LinkItem } from '../lib/types'
 import { cx, fmt, timeAgo, markSeen } from '../lib/utils'
 import { Avatar, ClaudeAvatar } from './bits'
 import { ComplianceCheck } from './ComplianceCheck'
+import { MetricsSection } from './MetricsSection'
 
 /** Text field that keeps a local draft, saves while typing (debounced) and on blur,
  *  and accepts remote changes only while not being edited. */
@@ -288,6 +289,7 @@ export function ContentSheet({ id, onClose, autoFocusTitle }: { id: string; onCl
             </div>
           </div>
 
+          <MetricsSection key={'m' + c.id} c={c} />
           <ComplianceCheck key={c.id} c={c} save={save} />
 
           <section className="sec">

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
-import { CalendarDays, Columns3, List, Plus, Search, Settings as Gear, Sparkles, X } from 'lucide-react'
+import { BarChart3, CalendarDays, Columns3, List, Plus, Search, Settings as Gear, Sparkles, X } from 'lucide-react'
 import { StoreProvider, useStore } from './lib/store'
 import type { Content } from './lib/types'
 import { cx, subscribeSeen, getSeenSnapshot } from './lib/utils'
@@ -10,13 +10,15 @@ import { CalendarView } from './components/CalendarView'
 import { ListView } from './components/ListView'
 import { ContentSheet } from './components/ContentSheet'
 import { Settings } from './components/Settings'
+import { ResultsView } from './components/ResultsView'
 import { Avatar } from './components/bits'
 
-type View = 'bacheca' | 'calendario' | 'elenco' | 'impostazioni'
+type View = 'bacheca' | 'calendario' | 'elenco' | 'risultati' | 'impostazioni'
 const VIEWS: { id: View; label: string; icon: any }[] = [
   { id: 'bacheca', label: 'Bacheca', icon: Columns3 },
   { id: 'calendario', label: 'Calendario', icon: CalendarDays },
   { id: 'elenco', label: 'Elenco', icon: List },
+  { id: 'risultati', label: 'Risultati', icon: BarChart3 },
   { id: 'impostazioni', label: 'Impostazioni', icon: Gear },
 ]
 
@@ -151,6 +153,7 @@ function Shell() {
           {route.view === 'bacheca' && <Board items={filtered} onOpen={open} onNew={newContent} />}
           {route.view === 'calendario' && <CalendarView items={filtered} onOpen={open} onNew={newContent} />}
           {route.view === 'elenco' && <ListView items={filtered} onOpen={open} />}
+          {route.view === 'risultati' && <ResultsView items={filtered} onOpen={open} platformFilter={filters.platforms} />}
           {route.view === 'impostazioni' && <Settings />}
         </div>
       </main>

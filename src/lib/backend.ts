@@ -24,7 +24,7 @@ export interface Backend {
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
 
-const TABLES: TableName[] = ['contents', 'platforms', 'profiles', 'checklist_items', 'comments']
+const TABLES: TableName[] = ['contents', 'platforms', 'profiles', 'checklist_items', 'comments', 'metrics']
 
 function supabaseBackend(sb: SupabaseClient): Backend {
   const toUser = (u: any): AppUser | null => (u ? { id: u.id, email: u.email ?? '' } : null)
@@ -88,7 +88,7 @@ function supabaseBackend(sb: SupabaseClient): Backend {
 }
 
 // ---------- Demo backend ----------
-const LS = 'studio-demo-v1'
+const LS = 'studio-demo-v2'
 const uid = () => crypto.randomUUID()
 const nowIso = () => new Date().toISOString()
 
@@ -146,6 +146,7 @@ function demoBackend(): Backend {
       if (table === 'contents') {
         db.checklist_items = db.checklist_items.filter(r => r.content_id !== id)
         db.comments = db.comments.filter(r => r.content_id !== id)
+        db.metrics = (db.metrics ?? []).filter(r => r.content_id !== id)
       }
       save(db)
       emit({ table, type: 'DELETE', row: null, oldId: id })
@@ -175,8 +176,16 @@ function seed(): Record<TableName, any[]> {
     { title: 'Emergenze: quanto tenere sul conto', status: 'pubblicato', platforms: ['instagram'], format: 'Reel', publish_date: d(-3), compliance: 'superata' },
     { title: 'Riprendere LinkedIn: post di presentazione', status: 'idea', platforms: ['linkedin'], format: 'Post', publish_date: null },
   ]
+  const archive = ['Il fondo pensione in 5 minuti', 'Quanto costa davvero un mutuo', 'Inflazione: perché i soldi fermi perdono valore', 'Le domande da fare al tuo consulente', 'Orizzonte temporale: la parola chiave', 'Tre errori quando arriva una liquidità', 'Il rapporto con il denaro in coppia', 'Cos’è il TFR e dove va', 'Psicologia del denaro: la paura di perdere', 'Come leggere un estratto conto titoli']
+  archive.forEach((t, i) => items.push({ title: t, status: 'pubblicato', platforms: [i % 3 === 0 ? 'instagram' : 'youtube'], format: i % 3 === 0 ? 'Reel' : 'Video lungo', publish_date: d(-12 - i * 17), compliance: 'superata' }))
+  const contents = items.map((x, i) => ({ ...base, id: uid(), position: i, ...x }))
+  const metrics = contents.filter(c => c.status === 'pubblicato').slice(0, -1).map((c, i) => {
+    const v = 400 + ((i * 7919) % 5200)
+    return { id: uid(), content_id: c.id, platform: c.platforms[0], taken_at: nowIso(), views: v, likes: Math.round(v * 0.045), comments: Math.round(v * 0.006), shares: Math.round(v * 0.004), saves: c.platforms[0] === 'instagram' ? Math.round(v * 0.02) : null, followers: null, source: 'manuale', created_by: 'demo-1', created_at: nowIso() }
+  })
   return {
-    contents: items.map((x, i) => ({ ...base, id: uid(), position: i, ...x })),
+    contents,
+    metrics,
     platforms: DEFAULT_PLATFORMS,
     profiles: [
       { id: 'demo-1', display_name: 'Daniele', color: '#0090FF' },
