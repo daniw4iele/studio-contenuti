@@ -287,12 +287,13 @@ export function ContentSheet({ id, onClose, autoFocusTitle }: { id: string; onCl
               )}
             </div>
 
-            {(c.compliance === 'dubbio' || c.compliance === 'da_riscrivere') && (
+            {(c.compliance === 'dubbio' || c.compliance === 'da_riscrivere' || c.compliance_note) && (
               <>
-                <label className="prop-label">Dubbio</label>
+                <label className="prop-label">Nota di controllo</label>
                 <div className="prop col">
                   <div className="doubt">
-                    <strong style={{ color: comp.color }}>{comp.label}</strong>{c.compliance_note ? `: ${c.compliance_note}` : ''}
+                    {(c.compliance === 'dubbio' || c.compliance === 'da_riscrivere') && <strong style={{ color: comp.color }}>{comp.label}{c.compliance_note ? ': ' : ''}</strong>}
+                    {c.compliance_note}
                     <button className="link-btn" onClick={() => save({ compliance: 'non_controllata', compliance_note: '' })}>Risolto</button>
                   </div>
                 </div>
