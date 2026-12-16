@@ -20,6 +20,7 @@ export interface Content {
   links: LinkItem[]
   compliance: Compliance
   compliance_note: string
+  compliance_checks: ComplianceChecks
   notes: string
   position: number
   notion_id: string | null
@@ -37,3 +38,10 @@ export interface AppUser { id: string; email: string }
 
 export type TableName = 'contents' | 'platforms' | 'profiles' | 'checklist_items' | 'comments'
 export interface ChangeEvent { table: TableName; type: 'INSERT' | 'UPDATE' | 'DELETE'; row: any; oldId?: string }
+
+export type CheckAnswer = 'si' | 'no'
+export interface ComplianceChecks {
+  answers?: Record<string, CheckAnswer | boolean>
+  by?: string        // id del profilo, oppure 'claude'
+  at?: string
+}

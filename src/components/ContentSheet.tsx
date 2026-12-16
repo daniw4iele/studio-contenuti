@@ -6,6 +6,7 @@ import { useStore } from '../lib/store'
 import type { ChecklistItem, Comment, Content, LinkItem } from '../lib/types'
 import { cx, fmt, timeAgo, markSeen } from '../lib/utils'
 import { Avatar, ClaudeAvatar } from './bits'
+import { ComplianceCheck } from './ComplianceCheck'
 
 /** Text field that keeps a local draft, saves while typing (debounced) and on blur,
  *  and accepts remote changes only while not being edited. */
@@ -204,7 +205,7 @@ export function ContentSheet({ id, onClose, autoFocusTitle }: { id: string; onCl
           <div className="sheet-actions">
             <button className="icon-btn ghost" title="Duplica" onClick={async () => {
               const { id: _i, created_at: _c, updated_at: _u, notion_id: _n, created_by: _b, ...rest } = c
-              await createContent({ ...rest, title: c.title + ' (copia)', position: Date.now() })
+              await createContent({ ...rest, title: c.title + ' (copia)', compliance: 'non_controllata', compliance_checks: {}, position: Date.now() })
             }}><Copy size={17} /></button>
             {confirmDel ? (
               <span className="confirm">Eliminare?
@@ -286,6 +287,8 @@ export function ContentSheet({ id, onClose, autoFocusTitle }: { id: string; onCl
               )}
             </div>
           </div>
+
+          <ComplianceCheck key={c.id} c={c} save={save} />
 
           <section className="sec">
             <div className="sec-head"><h4>Copione</h4><span className="muted-text small">{wordCount(c.script)}</span></div>

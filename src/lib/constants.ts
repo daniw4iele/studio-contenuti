@@ -25,3 +25,21 @@ export const COMPLIANCE: { id: Compliance; label: string; color: string }[] = [
   { id: 'da_riscrivere', label: 'Da riscrivere', color: '#E5A000' },
   { id: 'dubbio', label: 'Dubbio', color: '#E5484D' },
 ]
+
+// Dalla pagina Notion «Regole», sezione 1. Il contenuto passa se TUTTE le risposte sono «no».
+export const COMPLIANCE_QUESTIONS: { id: string; text: string; short: string }[] = [
+  { id: '1', short: 'Strumento specifico', text: 'Nomina uno strumento specifico (ETF, fondo, azione, obbligazione, prodotto, emittente, ISIN)?' },
+  { id: '2', short: 'Confronto tra strumenti', text: 'Confronta strumenti, o dice quale strumento è meglio di un altro?' },
+  { id: '3', short: 'Portafoglio o allocazione', text: 'Mostra o descrive un portafoglio, un’asset allocation, una percentuale di composizione («60/40», «dove metterei X euro»)?' },
+  { id: '4', short: 'Rendimenti o simulazioni', text: 'Mostra rendimenti passati, simulazioni, grafici di performance o proiezioni?' },
+  { id: '5', short: 'Promessa di risultato', text: 'Promette o lascia intendere un risultato, un guadagno o l’assenza di rischio?' },
+  { id: '6', short: 'Consiglio personalizzato', text: 'Dà un consiglio personalizzato («tu dovresti…») invece di un principio generale?' },
+  { id: '7', short: 'Indipendente / fee-only', text: 'Presenta Daniele come indipendente, fee-only, o contrappone se stesso alle banche o ai «distributori»?' },
+  { id: '8', short: 'Attacchi o nome banca', text: 'Attacca banche, colleghi o altri operatori, o usa il nome della banca in modo improprio?' },
+  { id: '9', short: 'Urgenza o pressione', text: 'Crea urgenza o pressione («ora o mai», «non perdere l’occasione»)?' },
+  { id: '10', short: 'Dati di clienti', text: 'Include dati personali o storie riconoscibili di clienti?' },
+]
+export const COMPLIANCE_DUTIES: { id: string; text: string }[] = [
+  { id: 'b1', text: 'Il nome della banca non compare nel contenuto' },
+  { id: 'b2', text: 'Nessun materiale che richiami la banca (loghi, grafiche) senza autorizzazione' },
+]

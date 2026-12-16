@@ -161,7 +161,7 @@ function seed(): Record<TableName, any[]> {
   }
   const base = {
     format: null, publish_time: null, due_date: null, assignee: null, origin: 'noi', script: '', caption: '', hashtags: '',
-    links: [], compliance: 'non_controllata', compliance_note: '', notes: '', position: 0, notion_id: null, created_by: 'demo-1',
+    links: [], compliance: 'non_controllata', compliance_note: '', compliance_checks: {}, notes: '', position: 0, notion_id: null, created_by: 'demo-1',
     created_at: nowIso(), updated_at: nowIso(),
   }
   const items: any[] = [

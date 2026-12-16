@@ -91,7 +91,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const row: Partial<Content> = {
       title: '', status: 'idea', platforms: [], format: null, publish_date: null, publish_time: null, due_date: null,
       assignee: null, origin: 'noi', script: '', caption: '', hashtags: '', links: [], compliance: 'non_controllata',
-      compliance_note: '', notes: '', position: Date.now(), ...init,
+      compliance_note: '', compliance_checks: {}, notes: '', position: Date.now(), ...init,
     }
     const [created] = await backend.insert<Content>('contents', [row])
     setContents(l => upsert(l, created))
