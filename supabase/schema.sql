@@ -143,3 +143,6 @@ begin
     end;
   end loop;
 end $$;
+
+-- Metriche e aggiornamento notturno YouTube (vedi migrations su Supabase: metrics, youtube_sync_cron)
+-- cron: 'youtube-sync-notte' alle 03:17 UTC chiama private.run_youtube_sync() -> edge function youtube-sync

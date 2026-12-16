@@ -1,11 +1,12 @@
 // Aggiorna ogni notte i numeri dei video YouTube nell'app (tabella metrics, source 'youtube').
+// Chiamata ogni notte da pg_cron (private.run_youtube_sync) con l'header x-cron-token.
 // Segreti: YOUTUBE_API_KEY. SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY sono forniti da Supabase.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
 const CHANNEL_ID = 'UCDERCXMv_wRIUpsvRIycSUA'
 const YT = 'https://www.googleapis.com/youtube/v3'
 
-const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\(titolo di lavoro\)/g, '').replace(/[^a-z0-9]+/g, ' ').trim()
+const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\(titolo di lavoro\)/g, '').replace(/[^a-z0-9]+/g, ' ').trim()
 const videoIdFrom = (url: string) => url.match(/(?:youtu\.be\/|v=|shorts\/)([A-Za-z0-9_-]{11})/)?.[1] ?? null
 
 async function yt(path: string, params: Record<string, string>, key: string) {
@@ -16,10 +17,13 @@ async function yt(path: string, params: Record<string, string>, key: string) {
   return r.json()
 }
 
-Deno.serve(async () => {
+Deno.serve(async (req) => {
   const key = Deno.env.get('YOUTUBE_API_KEY')
   if (!key) return new Response('YOUTUBE_API_KEY mancante', { status: 500 })
   const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
+  // Solo il job notturno (pg_cron) conosce questo token
+  const { data: ok } = await sb.rpc('check_cron_token', { t: req.headers.get('x-cron-token') ?? '' })
+  if (!ok) return new Response('Non autorizzato', { status: 401 })
 
   // 1. Tutti i video del canale
   const uploads = 'UU' + CHANNEL_ID.slice(2)
