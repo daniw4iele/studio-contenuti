@@ -29,3 +29,17 @@ export function timeAgo(iso: string) {
   if (s < 86400) return `${Math.floor(s / 3600)} h fa`
   return fmt(iso, "d MMM 'alle' HH:mm")
 }
+
+// Proposte di Claude già aperte su questo dispositivo
+const SEEN_KEY = 'studio-seen'
+const seenListeners = new Set<() => void>()
+let seen: Set<string> = (() => { try { return new Set<string>(JSON.parse(localStorage.getItem(SEEN_KEY) || '[]')) } catch { return new Set<string>() } })()
+export function isSeen(id: string) { return seen.has(id) }
+export function markSeen(id: string) {
+  if (seen.has(id)) return
+  seen = new Set(seen).add(id)
+  localStorage.setItem(SEEN_KEY, JSON.stringify([...seen].slice(-2000)))
+  seenListeners.forEach(f => f())
+}
+export function subscribeSeen(f: () => void) { seenListeners.add(f); return () => { seenListeners.delete(f) } }
+export function getSeenSnapshot() { return seen }

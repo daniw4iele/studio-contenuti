@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { CalendarDays, Columns3, List, Plus, Search, Settings as Gear, X } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { CalendarDays, Columns3, List, Plus, Search, Settings as Gear, Sparkles, X } from 'lucide-react'
 import { StoreProvider, useStore } from './lib/store'
 import type { Content } from './lib/types'
-import { cx } from './lib/utils'
+import { cx, subscribeSeen, getSeenSnapshot } from './lib/utils'
 import { Login } from './components/Login'
 import { Logo } from './components/Logo'
 import { Board } from './components/Board'
@@ -26,7 +26,7 @@ function parseHash(): { view: View; open: string | null } {
   return { view, open: id || null }
 }
 
-interface Filters { q: string; platforms: string[]; assignee: string | null }
+interface Filters { q: string; platforms: string[]; assignee: string | null; claude: boolean }
 const FKEY = 'studio-filters'
 
 function Shell() {
@@ -35,9 +35,9 @@ function Shell() {
   const [fresh, setFresh] = useState<string | null>(null)
   const [searchOpen, setSearchOpen] = useState(false)
   const [filters, setFilters] = useState<Filters>(() => {
-    try { return { q: '', platforms: [], assignee: null, ...JSON.parse(localStorage.getItem(FKEY) || '{}') } } catch { return { q: '', platforms: [], assignee: null } }
+    try { return { q: '', platforms: [], assignee: null, claude: false, ...JSON.parse(localStorage.getItem(FKEY) || '{}') } } catch { return { q: '', platforms: [], assignee: null, claude: false } }
   })
-  useEffect(() => { localStorage.setItem(FKEY, JSON.stringify({ platforms: filters.platforms, assignee: filters.assignee })) }, [filters])
+  useEffect(() => { localStorage.setItem(FKEY, JSON.stringify({ platforms: filters.platforms, assignee: filters.assignee, claude: filters.claude })) }, [filters])
 
   useEffect(() => {
     const on = () => setRoute(parseHash())
@@ -78,12 +78,16 @@ function Shell() {
     return contents.filter(c =>
       (!filters.platforms.length || c.platforms.some(p => filters.platforms.includes(p))) &&
       (!filters.assignee || c.assignee === filters.assignee) &&
+      (!filters.claude || c.origin === 'claude') &&
       (!q || c.title.toLowerCase().includes(q) || c.script.toLowerCase().includes(q) || c.caption.toLowerCase().includes(q)),
     )
   }, [contents, filters])
 
+  const seenSet = useSyncExternalStore(subscribeSeen, getSeenSnapshot)
+  const hasClaude = contents.some(c => c.origin === 'claude')
+  const unseenClaude = contents.filter(c => c.origin === 'claude' && !seenSet.has(c.id)).length
   const activePlatforms = platforms.filter(p => p.active || filters.platforms.includes(p.id))
-  const anyFilter = filters.q || filters.platforms.length || filters.assignee
+  const anyFilter = filters.q || filters.platforms.length || filters.assignee || filters.claude
   const title = VIEWS.find(v => v.id === route.view)!.label
 
   return (
@@ -127,7 +131,12 @@ function Shell() {
                   ))}
                 </div>
               )}
-              {anyFilter ? <button className="link-btn" onClick={() => setFilters({ q: '', platforms: [], assignee: null })}>Azzera filtri</button> : null}
+              {hasClaude && (
+                <button className={cx('ptoggle claude-toggle', filters.claude && 'on')} onClick={() => setFilters(f => ({ ...f, claude: !f.claude }))} title="Solo le proposte di Claude">
+                  <Sparkles size={13} />Da Claude{unseenClaude > 0 && <b className="claude-count">{unseenClaude}</b>}
+                </button>
+              )}
+              {anyFilter ? <button className="link-btn" onClick={() => setFilters({ q: '', platforms: [], assignee: null, claude: false })}>Azzera filtri</button> : null}
             </div>
           )}
           {route.view !== 'impostazioni' && (

@@ -4,8 +4,8 @@ import { backend } from '../lib/backend'
 import { COMPLIANCE, FORMATS, STATUSES } from '../lib/constants'
 import { useStore } from '../lib/store'
 import type { ChecklistItem, Comment, Content, LinkItem } from '../lib/types'
-import { cx, fmt, timeAgo } from '../lib/utils'
-import { Avatar } from './bits'
+import { cx, fmt, timeAgo, markSeen } from '../lib/utils'
+import { Avatar, ClaudeAvatar } from './bits'
 
 /** Text field that keeps a local draft, saves while typing (debounced) and on blur,
  *  and accepts remote changes only while not being edited. */
@@ -116,10 +116,10 @@ function Comments({ contentId }: { contentId: string }) {
           const a = profiles.find(p => p.id === c.author)
           return (
             <div key={c.id} className="comment">
-              <Avatar profile={a} size={26} />
+              {c.author ? <Avatar profile={a} size={26} /> : <ClaudeAvatar size={26} />}
               <div className="comment-body">
-                <div className="comment-meta"><b>{a?.display_name ?? 'Utente'}</b><span>{timeAgo(c.created_at)}</span>
-                  {c.author === user?.id && <button className="link-btn" onClick={() => { setItems(l => l.filter(x => x.id !== c.id)); backend.remove('comments', c.id) }}>Elimina</button>}
+                <div className="comment-meta"><b>{c.author ? (a?.display_name ?? 'Utente') : 'Claude'}</b><span>{timeAgo(c.created_at)}</span>
+                  {(c.author === user?.id || !c.author) && <button className="link-btn" onClick={() => { setItems(l => l.filter(x => x.id !== c.id)); backend.remove('comments', c.id) }}>Elimina</button>}
                 </div>
                 <div className="comment-text">{c.body}</div>
               </div>
@@ -179,6 +179,7 @@ export function ContentSheet({ id, onClose, autoFocusTitle }: { id: string; onCl
     return () => window.removeEventListener('keydown', k)
   }, [onClose])
   useEffect(() => setConfirmDel(false), [id])
+  useEffect(() => { markSeen(id) }, [id])
 
   if (!c) return null
   const save = (patch: Partial<Content>) => updateContent(c.id, patch)

@@ -1,6 +1,7 @@
 import type { Content, Platform, Profile } from '../lib/types'
 import { statusById, COMPLIANCE } from '../lib/constants'
-import { initials, relDay, isOverdue, cx } from '../lib/utils'
+import { useSyncExternalStore } from 'react'
+import { initials, relDay, isOverdue, cx, subscribeSeen, getSeenSnapshot } from '../lib/utils'
 import { useStore } from '../lib/store'
 import { Sparkles, CalendarDays, AlertTriangle, Clock } from 'lucide-react'
 
@@ -21,6 +22,14 @@ export function Avatar({ profile, size = 22 }: { profile?: Profile | null; size?
   )
 }
 
+export function ClaudeAvatar({ size = 22 }: { size?: number }) {
+  return (
+    <span className="avatar avatar-claude" title="Claude" style={{ width: size, height: size }}>
+      <Sparkles size={size * 0.55} />
+    </span>
+  )
+}
+
 export function StatusPill({ status }: { status: Content['status'] }) {
   const s = statusById[status]
   return <span className="spill" style={{ ['--sc' as any]: s.color }}><i />{s.short}</span>
@@ -31,6 +40,8 @@ export function ContentCard({ c, onOpen, compact, dragging }: { c: Content; onOp
   const ps = platforms.filter(p => c.platforms.includes(p.id))
   const who = profiles.find(p => p.id === c.assignee)
   const comp = COMPLIANCE.find(x => x.id === c.compliance)
+  const seenSet = useSyncExternalStore(subscribeSeen, getSeenSnapshot)
+  const fresh = c.origin === 'claude' && !seenSet.has(c.id)
   const late = c.status !== 'pubblicato' && c.status !== 'programmato' && isOverdue(c.publish_date)
   return (
     <div className={cx('card', compact && 'card-compact', dragging && 'card-dragging')} onClick={onOpen} role="button" tabIndex={0}
@@ -39,13 +50,16 @@ export function ContentCard({ c, onOpen, compact, dragging }: { c: Content; onOp
       {compact ? (
         <div className="card-compact-row">
           <span className="sdot" />
+          {fresh && <span className="claude-dot" title="Nuova proposta di Claude" />}
           <span className="card-title">{c.title || 'Senza titolo'}</span>
         </div>
       ) : (
         <>
           <div className="card-top">
             <div className="chips">{ps.map(p => <PlatformChip key={p.id} p={p} />)}{c.format && <span className="fmt">{c.format}</span>}</div>
-            {c.origin === 'claude' && <span className="claude-tag" title="Proposto da Claude"><Sparkles size={12} /></span>}
+            {c.origin === 'claude' && (fresh
+              ? <span className="claude-new" title="Nuova proposta di Claude, non ancora aperta"><Sparkles size={11} />Nuovo</span>
+              : <span className="claude-tag" title="Proposto da Claude"><Sparkles size={12} /></span>)}
           </div>
           <div className="card-title">{c.title || 'Senza titolo'}</div>
           {(c.publish_date || (c.due_date && c.status !== 'pubblicato') || who || c.compliance === 'dubbio' || c.compliance === 'da_riscrivere') && <div className="card-meta">

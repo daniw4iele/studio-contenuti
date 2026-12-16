@@ -409,3 +409,11 @@ kbd { font: 11px ui-monospace, SFMono-Regular, monospace; padding: 1px 5px; bord
   .settings { padding: 16px 16px 120px; }
   input, textarea, select { font-size: 16px !important; } /* no zoom on iOS */
 }
+
+/* Proposte di Claude */
+.claude-new { display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px 2px 6px; border-radius: 999px; font-size: 11px; font-weight: 600; color: #fff; background: #8E4EC6; white-space: nowrap; }
+.claude-dot { width: 7px; height: 7px; border-radius: 50%; background: #8E4EC6; flex: none; }
+.avatar-claude { background: #8E4EC6; color: #fff; display: inline-grid; place-items: center; }
+.claude-toggle { --pc: #8E4EC6; display: inline-flex; align-items: center; gap: 5px; }
+.claude-count { background: #8E4EC6; color: #fff; border-radius: 999px; font-size: 10.5px; padding: 0 6px; line-height: 16px; }
+.claude-toggle.on .claude-count { background: #fff; color: #8E4EC6; }
