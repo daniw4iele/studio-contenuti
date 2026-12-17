@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { X, Trash2, Copy, Link2, Plus, Check, ExternalLink, Send, Sparkles, Users, BadgeCheck } from 'lucide-react'
+import { X, Trash2, Copy, Link2, Plus, Check, ExternalLink, Send, Sparkles, Users, BadgeCheck, ArrowRight } from 'lucide-react'
 import { backend } from '../lib/backend'
 import { COMPLIANCE, FORMATS, STATUSES } from '../lib/constants'
 import { useStore } from '../lib/store'
@@ -223,6 +223,17 @@ export function ContentSheet({ id, onClose, autoFocusTitle }: { id: string; onCl
         <div className="sheet-body">
           <Field value={c.title} onSave={v => save({ title: v })} multiline rows={1} className="title-field" placeholder="Titolo del contenuto" autoFocus={autoFocusTitle} />
 
+          {c.status === 'idea' && (
+            <section className="idea-box">
+              <div className="sec-head"><h4>L’idea</h4>
+                <button className="btn btn-primary btn-sm" onClick={() => save({ status: 'bozza' })} title="Sposta in Bozza: poi scrivi copione e didascalia">
+                  Trasforma in bozza<ArrowRight size={14} />
+                </button>
+              </div>
+              <Field value={c.notes} onSave={v => save({ notes: v })} multiline rows={3} className="doc-field" placeholder="Descrivi lo spunto: da dove nasce, cosa vuoi dire…" />
+            </section>
+          )}
+
           <div className="props">
             <label className="prop-label">Piattaforme</label>
             <div className="prop chips">
@@ -319,10 +330,10 @@ export function ContentSheet({ id, onClose, autoFocusTitle }: { id: string; onCl
           <Checklist contentId={c.id} />
           <Comments contentId={c.id} />
 
-          <section className="sec">
+          {c.status !== 'idea' && <section className="sec">
             <div className="sec-head"><h4>Note</h4></div>
             <Field value={c.notes} onSave={v => save({ notes: v })} multiline rows={2} className="doc-field" placeholder="Appunti liberi, riferimenti, idee per la miniatura…" />
-          </section>
+          </section>}
 
           <footer className="sheet-foot muted-text small">
             Creato {author ? `da ${author.display_name} ` : ''}{timeAgo(c.created_at)} · modificato {timeAgo(c.updated_at)}

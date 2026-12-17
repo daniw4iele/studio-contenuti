@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
-import { BarChart3, BookOpen, CalendarDays, Columns3, List, Plus, Search, Settings as Gear, Sparkles, X } from 'lucide-react'
+import { BarChart3, BookOpen, CalendarDays, Columns3, Lightbulb, List, Plus, Search, Settings as Gear, Sparkles, X } from 'lucide-react'
 import { StoreProvider, useStore } from './lib/store'
 import type { Content } from './lib/types'
 import { cx, subscribeSeen, getSeenSnapshot } from './lib/utils'
@@ -12,6 +12,7 @@ import { ContentSheet } from './components/ContentSheet'
 import { Settings } from './components/Settings'
 import { ResultsView } from './components/ResultsView'
 import { DocsView } from './components/DocsView'
+import { QuickIdea, Toast } from './components/QuickIdea'
 import { Avatar } from './components/bits'
 
 type View = 'bacheca' | 'calendario' | 'elenco' | 'risultati' | 'documenti' | 'impostazioni'
@@ -38,13 +39,21 @@ function Shell() {
   const [route, setRoute] = useState(parseHash)
   const [fresh, setFresh] = useState<string | null>(null)
   const [searchOpen, setSearchOpen] = useState(false)
+  // «Idea al volo»: si apre anche da un link diretto #/idea (utile come segnalibro o icona sulla Home dell'iPhone).
+  const [quickOpen, setQuickOpen] = useState(() => location.hash === '#/idea')
+  const [toast, setToast] = useState<{ text: string; id: string } | null>(null)
+  const hideToast = useCallback(() => setToast(null), [])
   const [filters, setFilters] = useState<Filters>(() => {
     try { return { q: '', platforms: [], assignee: null, claude: false, ...JSON.parse(localStorage.getItem(FKEY) || '{}') } } catch { return { q: '', platforms: [], assignee: null, claude: false } }
   })
   useEffect(() => { localStorage.setItem(FKEY, JSON.stringify({ platforms: filters.platforms, assignee: filters.assignee, claude: filters.claude })) }, [filters])
 
   useEffect(() => {
-    const on = () => setRoute(parseHash())
+    const on = () => {
+      if (location.hash === '#/idea') { setQuickOpen(true); history.replaceState(null, '', '#/bacheca') }
+      setRoute(parseHash())
+    }
+    on()
     window.addEventListener('hashchange', on)
     return () => window.removeEventListener('hashchange', on)
   }, [])
@@ -71,6 +80,7 @@ function Shell() {
     const k = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement)?.closest?.('input,textarea,select') || e.metaKey || e.ctrlKey) return
       if (e.key === 'n') { e.preventDefault(); newContent() }
+      if (e.key === 'i') { e.preventDefault(); setQuickOpen(true) }
       if (e.key === '/') { e.preventDefault(); setSearchOpen(true); setTimeout(() => document.getElementById('q')?.focus(), 0) }
     }
     window.addEventListener('keydown', k)
@@ -99,6 +109,7 @@ function Shell() {
       <nav className="sidebar">
         <div className="brand"><Logo /><span>Studio Contenuti</span></div>
         <button className="btn btn-primary wide new-btn" onClick={() => newContent()}><Plus size={16} />Nuovo contenuto<kbd>N</kbd></button>
+        <button className="btn btn-quiet wide idea-btn" onClick={() => setQuickOpen(true)}><Lightbulb size={16} />Idea al volo<kbd>I</kbd></button>
         {VIEWS.map(v => (
           <button key={v.id} className={cx('nav-item', route.view === v.id && 'on', v.id === 'impostazioni' && 'push-down')} onClick={() => go(v.id)}>
             <v.icon size={18} />{v.label}
@@ -169,8 +180,11 @@ function Shell() {
         ))}
       </nav>
       {route.view !== 'impostazioni' && route.view !== 'documenti' && <button className="fab" onClick={() => newContent()} aria-label="Nuovo contenuto"><Plus size={26} /></button>}
+      <button className={cx('fab-idea', (route.view === 'impostazioni' || route.view === 'documenti') && 'alone')} onClick={() => setQuickOpen(true)} aria-label="Idea al volo"><Lightbulb size={21} /></button>
 
       {route.open && <ContentSheet id={route.open} onClose={close} autoFocusTitle={route.open === fresh} />}
+      {quickOpen && <QuickIdea onClose={() => setQuickOpen(false)} onSaved={c => { setQuickOpen(false); setToast({ text: 'Idea messa nel Cassetto idee', id: c.id }) }} />}
+      {toast && <Toast text={toast.text} action="Apri" onAction={() => go(route.view === 'impostazioni' || route.view === 'documenti' ? 'bacheca' : route.view, toast.id)} onDone={hideToast} />}
     </div>
   )
 }

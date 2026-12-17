@@ -63,6 +63,7 @@ export function ContentCard({ c, onOpen, compact, dragging }: { c: Content; onOp
               : <span className="claude-tag" title="Proposto da Claude"><Sparkles size={12} /></span>)}
           </div>
           <div className="card-title">{c.title || 'Senza titolo'}</div>
+          {c.status === 'idea' && c.notes.trim() && <div className="card-snippet">{c.notes.trim()}</div>}
           {(c.publish_date || (c.due_date && c.status !== 'pubblicato') || who || awaiting || c.compliance === 'dubbio' || c.compliance === 'da_riscrivere') && <div className="card-meta">
             {c.publish_date && (
               <span className={cx('meta', late && 'meta-late')}>
