@@ -35,6 +35,20 @@ export function StatusPill({ status }: { status: Content['status'] }) {
   return <span className="spill" style={{ ['--sc' as any]: s.color }}><i />{s.short}</span>
 }
 
+// Bandierina dei canali: un segmento colorato per ogni social. YouTube Short = solo contorno rosso, interno bianco.
+export function FlagStrip({ c, platforms }: { c: Content; platforms: Platform[] }) {
+  const ps = platforms.filter(p => c.platforms.includes(p.id))
+  if (!ps.length) return null
+  const isShort = c.format === 'Short'
+  return (
+    <div className="flag" aria-hidden="true" title={ps.map(p => p.name + (p.id === 'youtube' && isShort ? ' (Short)' : '')).join(' · ')}>
+      {ps.map(p => (
+        <i key={p.id} className={cx(p.id === 'youtube' && isShort && 'flag-outline')} style={{ ['--pc' as any]: p.color }} />
+      ))}
+    </div>
+  )
+}
+
 export function ContentCard({ c, onOpen, compact, dragging }: { c: Content; onOpen?: () => void; compact?: boolean; dragging?: boolean }) {
   const { platforms, profiles } = useStore()
   const ps = platforms.filter(p => c.platforms.includes(p.id))
@@ -84,6 +98,7 @@ export function ContentCard({ c, onOpen, compact, dragging }: { c: Content; onOp
           </div>}
         </>
       )}
+      <FlagStrip c={c} platforms={platforms} />
     </div>
   )
 }
