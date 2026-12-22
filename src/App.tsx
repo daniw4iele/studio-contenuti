@@ -14,6 +14,7 @@ import { ResultsView } from './components/ResultsView'
 import { DocsView } from './components/DocsView'
 import { QuickIdea, Toast } from './components/QuickIdea'
 import { Avatar } from './components/bits'
+import { ScheduleDialog } from './components/ScheduleDialog'
 
 type View = 'bacheca' | 'calendario' | 'elenco' | 'risultati' | 'documenti' | 'impostazioni'
 const VIEWS: { id: View; label: string; icon: any }[] = [
@@ -102,6 +103,7 @@ function Shell() {
   const unseenClaude = contents.filter(c => c.origin === 'claude' && !seenSet.has(c.id)).length
   const activePlatforms = platforms.filter(p => p.active || filters.platforms.includes(p.id))
   const anyFilter = filters.q || filters.platforms.length || filters.assignee || filters.claude
+  const riservaCount = contents.filter(c => c.status === 'riserva').length
   const title = VIEWS.find(v => v.id === route.view)!.label
 
   return (
@@ -121,6 +123,7 @@ function Shell() {
       <main className="main">
         <header className="topbar">
           <h1 className="view-title">{title}</h1>
+          {riservaCount > 0 && <span className="riserva-count" title="Video sempreverdi in riserva, privati su YouTube">Riserva: {riservaCount}</span>}
           {route.view !== 'impostazioni' && route.view !== 'documenti' && (
             <div className={cx('filters', searchOpen && 'search-open')}>
               <div className="search">
@@ -183,6 +186,7 @@ function Shell() {
       <button className={cx('fab-idea', (route.view === 'impostazioni' || route.view === 'documenti') && 'alone')} onClick={() => setQuickOpen(true)} aria-label="Idea al volo"><Lightbulb size={21} /></button>
 
       {route.open && <ContentSheet id={route.open} onClose={close} autoFocusTitle={route.open === fresh} />}
+      <ScheduleDialog />
       {quickOpen && <QuickIdea onClose={() => setQuickOpen(false)} onSaved={c => { setQuickOpen(false); setToast({ text: 'Idea messa nel Cassetto idee', id: c.id }) }} />}
       {toast && <Toast text={toast.text} action="Apri" onAction={() => go(route.view === 'impostazioni' || route.view === 'documenti' ? 'bacheca' : route.view, toast.id)} onDone={hideToast} />}
     </div>

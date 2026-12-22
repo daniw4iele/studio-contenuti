@@ -172,7 +172,7 @@ function Links({ links, onSave }: { links: LinkItem[]; onSave(l: LinkItem[]): vo
 }
 
 export function ContentSheet({ id, onClose, autoFocusTitle }: { id: string; onClose(): void; autoFocusTitle?: boolean }) {
-  const { contents, platforms, profiles, updateContent, deleteContent, createContent, canApprove } = useStore()
+  const { contents, platforms, profiles, updateContent, setStatus, deleteContent, createContent, canApprove } = useStore()
   const c = contents.find(x => x.id === id)
   const [confirmDel, setConfirmDel] = useState(false)
   useEffect(() => {
@@ -198,7 +198,7 @@ export function ContentSheet({ id, onClose, autoFocusTitle }: { id: string; onCl
           <div className="status-steps">
             {STATUSES.map(s => (
               <button key={s.id} className={cx('step', c.status === s.id && 'on')} style={{ ['--sc' as any]: s.color }}
-                onClick={() => save({ status: s.id })} title={s.label}>
+                onClick={() => setStatus(c.id, s.id)} title={s.label}>
                 <i /><span>{s.label}</span>
               </button>
             ))}
@@ -255,9 +255,13 @@ export function ContentSheet({ id, onClose, autoFocusTitle }: { id: string; onCl
 
             <label className="prop-label">Pubblicazione</label>
             <div className="prop row">
-              <input type="date" className="field date" value={c.publish_date ?? ''} onChange={e => save({ publish_date: e.target.value || null })} />
-              <input type="time" className="field time" value={c.publish_time ?? ''} onChange={e => save({ publish_time: e.target.value || null })} />
-              {c.publish_date && <span className="muted-text small">{fmt(c.publish_date, 'EEEE')}</span>}
+              {c.status === 'riserva' ? (
+                <span className="muted-text small">In riserva: privato su YouTube, la data si sceglie quando lo programmi.</span>
+              ) : (<>
+                <input type="date" className="field date" value={c.publish_date ?? ''} onChange={e => save({ publish_date: e.target.value || null })} />
+                <input type="time" className="field time" value={c.publish_time ?? ''} onChange={e => save({ publish_time: e.target.value || null })} />
+                {c.publish_date && <span className="muted-text small">{fmt(c.publish_date, 'EEEE')}</span>}
+              </>)}
             </div>
 
             <label className="prop-label">Scadenza</label>

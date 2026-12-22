@@ -5,6 +5,7 @@ export const STATUSES: { id: StatusId; label: string; short: string; color: stri
   { id: 'bozza', label: 'Bozza', short: 'Bozza', color: '#E5A000', hint: 'Testo da revisionare' },
   { id: 'da_creare', label: 'Da girare / Canva', short: 'Da creare', color: '#E5484D', hint: 'Riprese o grafica da fare' },
   { id: 'da_approvare', label: 'Da approvare', short: 'Da approvare', color: '#8E4EC6', hint: 'Pronto, manca l’ok' },
+  { id: 'riserva', label: 'Riserva sempreverde', short: 'Riserva', color: '#12A594', hint: 'Video lunghi YouTube privati, senza data' },
   { id: 'programmato', label: 'Programmato', short: 'Programmato', color: '#0090FF', hint: 'Caricato e in coda' },
   { id: 'pubblicato', label: 'Pubblicato', short: 'Pubblicato', color: '#30A46C', hint: 'Online' },
 ]
@@ -16,6 +17,12 @@ export const DEFAULT_PLATFORMS: Platform[] = [
   { id: 'tiktok', name: 'TikTok', color: '#1C1C1F', active: true, position: 3 },
   { id: 'linkedin', name: 'LinkedIn', color: '#0A66C2', active: false, position: 4 },
 ]
+
+// La «riserva» è solo per video lunghi su YouTube: restano privati e senza data finché non vengono programmati.
+export const RISERVA_FORMAT = 'Video lungo'
+export const RISERVA_PLATFORM = 'youtube'
+export const canBeRiserva = (c: { format: string | null; platforms: string[] }) =>
+  c.format === RISERVA_FORMAT && c.platforms.length === 1 && c.platforms[0] === RISERVA_PLATFORM
 
 export const FORMATS = ['Video lungo', 'Short', 'Reel', 'Carosello', 'Storia', 'Post', 'Articolo']
 

@@ -53,7 +53,8 @@ export function CalendarView({ items, onOpen, onNew }: { items: Content[]; onOpe
       if (target === 'nodate') { if (c.publish_date) updateContent(id, { publish_date: null }) }
       else if (target.startsWith('day:')) {
         const d = target.slice(4)
-        if (d !== c.publish_date) updateContent(id, { publish_date: d })
+        if (c.status === 'riserva') updateContent(id, { status: 'programmato', publish_date: d }) // trascinata sul giorno = programmata
+        else if (d !== c.publish_date) updateContent(id, { publish_date: d })
       }
     }}>
       <div className="cal-wrap">

@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { Plus } from 'lucide-react'
-import { STATUSES } from '../lib/constants'
+import { RISERVA_FORMAT, RISERVA_PLATFORM, STATUSES } from '../lib/constants'
 import { useStore } from '../lib/store'
 import type { Content, StatusId } from '../lib/types'
 import { ContentCard } from './bits'
@@ -14,7 +14,7 @@ function sortCards(a: Content, b: Content) {
 }
 
 export function Board({ items, onOpen, onNew }: { items: Content[]; onOpen(id: string): void; onNew(init: Partial<Content>): void }) {
-  const { updateContent } = useStore()
+  const { setStatus } = useStore()
   const byStatus = useMemo(() => {
     const m = Object.fromEntries(STATUSES.map(s => [s.id, [] as Content[]])) as Record<StatusId, Content[]>
     for (const c of items) m[c.status]?.push(c)
@@ -29,7 +29,7 @@ export function Board({ items, onOpen, onNew }: { items: Content[]; onOpen(id: s
   return (
     <DnD contents={items} onDrop={(id, target) => {
       const c = items.find(x => x.id === id)
-      if (c && c.status !== target) updateContent(id, { status: target as StatusId })
+      if (c && c.status !== target) setStatus(id, target as StatusId)
     }}>
       <div className="board">
         {STATUSES.map(s => {
@@ -41,7 +41,7 @@ export function Board({ items, onOpen, onNew }: { items: Content[]; onOpen(id: s
                 <span className="sdot" />
                 <span className="col-title">{s.label}</span>
                 <span className="count">{list.length}</span>
-                <button className="icon-btn ghost" title="Nuovo contenuto" onClick={() => onNew({ status: s.id })}><Plus size={16} /></button>
+                <button className="icon-btn ghost" title="Nuovo contenuto" onClick={() => onNew(s.id === 'riserva' ? { status: s.id, format: RISERVA_FORMAT, platforms: [RISERVA_PLATFORM] } : { status: s.id })}><Plus size={16} /></button>
               </div>
               <div className="col-body">
                 {shown.map(c => (
