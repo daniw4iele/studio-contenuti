@@ -171,7 +171,7 @@ function seed(): Record<TableName, any[]> {
     { title: 'Inflazione di novembre: cosa cambia per i risparmi', status: 'idea', platforms: ['youtube'], format: 'Video lungo', origin: 'claude', publish_date: null },
     { title: '3 errori sul fondo pensione', status: 'idea', platforms: ['instagram', 'tiktok'], format: 'Reel', publish_date: null },
     { title: 'Conto deposito o BTP? Il confronto onesto', status: 'bozza', platforms: ['youtube'], format: 'Video lungo', origin: 'claude', publish_date: d(6), script: 'Apertura: la domanda che mi fanno tutti...\n\n1. Cos’è un conto deposito\n2. Cos’è un BTP\n3. Quando scegliere l’uno o l’altro' },
-    { title: 'Il PAC spiegato in 30 secondi', status: 'da_creare', platforms: ['instagram', 'tiktok', 'youtube'], format: 'Short', publish_date: d(2), assignee: 'demo-1' },
+    { title: 'Il PAC spiegato in 30 secondi', status: 'da_creare', platforms: ['instagram', 'tiktok', 'youtube'], format: 'Reel', publish_date: d(2), assignee: 'demo-1' },
     { title: 'Carosello: la regola del 50/30/20', status: 'da_creare', platforms: ['instagram'], format: 'Carosello', publish_date: d(3), assignee: 'demo-2', links: [{ label: 'Canva', url: 'https://www.canva.com' }] },
     { title: 'Perché non inseguire i rendimenti passati', status: 'da_approvare', platforms: ['instagram'], format: 'Reel', publish_date: d(1), compliance: 'dubbio', compliance_note: 'Verificare la frase sui rendimenti attesi' },
     { title: 'Domande dal pubblico #4', status: 'programmato', platforms: ['youtube'], format: 'Video lungo', publish_date: d(0), publish_time: '18:00', compliance: 'superata' },

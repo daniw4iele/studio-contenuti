@@ -154,6 +154,7 @@ alter table public.contents add constraint contents_riserva_check check (
 );
 -- claude_add_content accetta p_status in ('idea','bozza','riserva') (riserva: Video lungo + youtube + nessuna data);
 -- claude_update_draft modifica schede di Claude in 'idea', 'bozza' o 'riserva'. Definizioni aggiornate nelle migrations su Supabase.
+-- Formato: «Reel» vale per qualsiasi video breve (Reel, TikTok, YouTube Short); l'app legge il vecchio «Short» come «Reel».
 
 -- Metriche e aggiornamento notturno YouTube (vedi migrations su Supabase: metrics, youtube_sync_cron)
 -- cron: 'youtube-sync-notte' alle 03:17 UTC chiama private.run_youtube_sync() -> edge function youtube-sync

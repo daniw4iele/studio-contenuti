@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { X, Trash2, Copy, Link2, Plus, Check, ExternalLink, Send, Sparkles, Users, BadgeCheck, ArrowRight } from 'lucide-react'
+import { X, Trash2, Copy, Check, Send, Sparkles, Users, BadgeCheck, ArrowRight } from 'lucide-react'
 import { backend } from '../lib/backend'
 import { COMPLIANCE, FORMATS, STATUSES } from '../lib/constants'
 import { useStore } from '../lib/store'
-import type { ChecklistItem, Comment, Content, LinkItem } from '../lib/types'
+import type { Comment, Content } from '../lib/types'
 import { cx, fmt, timeAgo, markSeen } from '../lib/utils'
 import { Avatar, ClaudeAvatar } from './bits'
 import { ComplianceCheck } from './ComplianceCheck'
@@ -40,54 +40,6 @@ function Field({ value, onSave, multiline, className, placeholder, rows, autoFoc
     onChange: (e: any) => change(e.target.value),
   }
   return multiline ? <textarea {...props} rows={rows ?? 3} /> : <input {...props} />
-}
-
-function Checklist({ contentId }: { contentId: string }) {
-  const { subscribe } = useStore()
-  const [items, setItems] = useState<ChecklistItem[]>([])
-  const [text, setText] = useState('')
-  useEffect(() => {
-    backend.select<ChecklistItem>('checklist_items', { content_id: contentId }).then(setItems)
-    return subscribe(e => {
-      if (e.table !== 'checklist_items') return
-      if (e.type === 'DELETE') setItems(l => l.filter(x => x.id !== e.oldId))
-      else if (e.row.content_id === contentId) setItems(l => [...l.filter(x => x.id !== e.row.id), e.row])
-    })
-  }, [contentId, subscribe])
-  const sorted = [...items].sort((a, b) => a.position - b.position)
-  const done = items.filter(i => i.done).length
-  const add = async () => {
-    const t = text.trim()
-    if (!t) return
-    setText('')
-    const [row] = await backend.insert<ChecklistItem>('checklist_items', [{ content_id: contentId, text: t, done: false, position: Date.now() }])
-    setItems(l => [...l.filter(x => x.id !== row!.id), row!])
-  }
-  const toggle = (i: ChecklistItem) => {
-    setItems(l => l.map(x => (x.id === i.id ? { ...x, done: !x.done } : x)))
-    backend.update('checklist_items', i.id, { done: !i.done })
-  }
-  const del = (i: ChecklistItem) => { setItems(l => l.filter(x => x.id !== i.id)); backend.remove('checklist_items', i.id) }
-  return (
-    <section className="sec">
-      <div className="sec-head"><h4>Checklist</h4>{items.length > 0 && <span className="count">{done}/{items.length}</span>}</div>
-      {items.length > 0 && <div className="progress"><i style={{ width: `${(done / items.length) * 100}%` }} /></div>}
-      <div className="checklist">
-        {sorted.map(i => (
-          <div key={i.id} className={cx('chk', i.done && 'done')}>
-            <button className="chk-box" onClick={() => toggle(i)} aria-label="Fatto">{i.done && <Check size={12} strokeWidth={3} />}</button>
-            <span className="chk-text">{i.text}</span>
-            <button className="icon-btn ghost tiny" onClick={() => del(i)} aria-label="Elimina"><X size={13} /></button>
-          </div>
-        ))}
-        <div className="chk chk-new">
-          <Plus size={14} className="muted-text" />
-          <input className="field" value={text} placeholder="Aggiungi un passaggio (es. miniatura, sottotitoli…)" onChange={e => setText(e.target.value)}
-            onKeyDown={e => { if (e.key === 'Enter') add() }} />
-        </div>
-      </div>
-    </section>
-  )
 }
 
 function Comments({ contentId }: { contentId: string }) {
@@ -132,39 +84,6 @@ function Comments({ contentId }: { contentId: string }) {
           <textarea className="field" rows={1} value={text} placeholder="Scrivi un commento… (Invio per inviare)" onChange={e => setText(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() } }} />
           <button className="icon-btn primary" onClick={send} disabled={!text.trim()} aria-label="Invia"><Send size={16} /></button>
-        </div>
-      </div>
-    </section>
-  )
-}
-
-function Links({ links, onSave }: { links: LinkItem[]; onSave(l: LinkItem[]): void }) {
-  const [url, setUrl] = useState('')
-  const [label, setLabel] = useState('')
-  const add = () => {
-    let u = url.trim()
-    if (!u) return
-    if (!/^https?:\/\//i.test(u)) u = 'https://' + u
-    let l = label.trim()
-    if (!l) { try { l = new URL(u).hostname.replace(/^www\./, '') } catch { l = u } }
-    onSave([...links, { label: l, url: u }])
-    setUrl(''); setLabel('')
-  }
-  return (
-    <section className="sec">
-      <div className="sec-head"><h4>File e link</h4></div>
-      <div className="links">
-        {links.map((l, i) => (
-          <div key={i} className="link-row">
-            <Link2 size={14} className="muted-text" />
-            <a href={l.url} target="_blank" rel="noreferrer">{l.label}<ExternalLink size={12} /></a>
-            <button className="icon-btn ghost tiny" onClick={() => onSave(links.filter((_, j) => j !== i))} aria-label="Rimuovi"><X size={13} /></button>
-          </div>
-        ))}
-        <div className="link-new">
-          <input className="field" value={url} placeholder="Incolla un link (kDrive, Canva, Drive…)" onChange={e => setUrl(e.target.value)} onKeyDown={e => e.key === 'Enter' && add()} />
-          <input className="field narrow" value={label} placeholder="Nome (facoltativo)" onChange={e => setLabel(e.target.value)} onKeyDown={e => e.key === 'Enter' && add()} />
-          <button className="btn btn-quiet" onClick={add} disabled={!url.trim()}>Aggiungi</button>
         </div>
       </div>
     </section>
@@ -341,8 +260,6 @@ export function ContentSheet({ id, onClose, autoFocusTitle }: { id: string; onCl
 
           <MetricsSection key={'m' + c.id} c={c} />
 
-          <Links links={c.links ?? []} onSave={l => save({ links: l })} />
-          <Checklist contentId={c.id} />
           <Comments contentId={c.id} />
 
           {c.status !== 'idea' && <section className="sec">
