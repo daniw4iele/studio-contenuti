@@ -1,6 +1,6 @@
 # Studio Contenuti
 
-App web installabile (PWA) per organizzare i contenuti social: bacheca per stato, calendario editoriale con drag and drop, elenco filtrabile, scheda con copione, didascalia, link, checklist e commenti. Aggiornamento in tempo reale tra i dispositivi.
+App web installabile (PWA) per organizzare i contenuti social: bacheca per stato, calendario editoriale con drag and drop, elenco filtrabile, scheda con copione, didascalia e commenti. Aggiornamento in tempo reale tra i dispositivi.
 
 ## Stack
 - React + Vite + TypeScript, PWA (vite-plugin-pwa)

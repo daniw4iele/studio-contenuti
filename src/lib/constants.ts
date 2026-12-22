@@ -24,7 +24,10 @@ export const RISERVA_PLATFORM = 'youtube'
 export const canBeRiserva = (c: { format: string | null; platforms: string[] }) =>
   c.format === RISERVA_FORMAT && c.platforms.length === 1 && c.platforms[0] === RISERVA_PLATFORM
 
-export const FORMATS = ['Video lungo', 'Short', 'Reel', 'Carosello', 'Storia', 'Post', 'Articolo']
+// «Reel» = qualsiasi video breve (Reel, TikTok, YouTube Short): un solo formato, nessuna distinzione per canale.
+// Su YouTube un Reel vale come Short. Il vecchio valore «Short» resta nei dati ma si legge come «Reel».
+export const FORMATS = ['Video lungo', 'Reel', 'Carosello', 'Storia', 'Post', 'Articolo']
+export const normFormat = (f: string | null | undefined) => (f === 'Short' ? 'Reel' : f ?? null)
 
 export const COMPLIANCE: { id: Compliance; label: string; color: string }[] = [
   { id: 'non_controllata', label: 'Non controllata', color: '#8B8D98' },

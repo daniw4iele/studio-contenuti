@@ -289,23 +289,6 @@ kbd { font: 11px ui-monospace, SFMono-Regular, monospace; padding: 1px 5px; bord
 .sec-head h4 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); flex: 1; }
 .doc-field { font-size: 15px; line-height: 1.6; padding: 8px 10px; margin: 0 -10px; width: calc(100% + 20px); min-height: 60px; overflow: hidden; }
 .mt8 { margin-top: 6px; }
-.progress { height: 4px; border-radius: 4px; background: var(--line); overflow: hidden; margin-bottom: 8px; }
-.progress i { display: block; height: 100%; background: #30A46C; transition: width .2s; }
-.checklist { display: flex; flex-direction: column; }
-.chk { display: flex; align-items: center; gap: 10px; padding: 4px 0; min-height: 34px; }
-.chk-box { width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid var(--line-2); display: grid; place-items: center; color: #fff; flex: none; }
-.chk.done .chk-box { background: #30A46C; border-color: #30A46C; }
-.chk-text { flex: 1; }
-.chk.done .chk-text { color: var(--faint); text-decoration: line-through; }
-.chk .icon-btn { opacity: 0; }
-.chk:hover .icon-btn { opacity: 1; }
-.chk-new { gap: 6px; padding-left: 2px; }
-.links { display: flex; flex-direction: column; gap: 4px; }
-.link-row { display: flex; align-items: center; gap: 8px; min-height: 30px; }
-.link-row a { display: inline-flex; align-items: center; gap: 5px; font-weight: 500; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.link-new { display: flex; gap: 6px; margin-top: 4px; }
-.link-new .field { border-color: var(--line-2); background: var(--panel); }
-.link-new .narrow { max-width: 170px; }
 .comments { display: flex; flex-direction: column; gap: 14px; }
 .comment { display: flex; gap: 10px; }
 .comment-body { flex: 1; min-width: 0; }
@@ -408,8 +391,6 @@ kbd { font: 11px ui-monospace, SFMono-Regular, monospace; padding: 1px 5px; bord
   .sheet-body { padding: 16px 18px calc(40px + var(--safe-b)); }
   .props { grid-template-columns: 1fr; gap: 2px; }
   .prop-label { padding-top: 10px; font-size: 12px; }
-  .link-new { flex-wrap: wrap; }
-  .link-new .narrow { max-width: none; flex: 1; }
   .settings { padding: 16px 16px 120px; }
   input, textarea, select { font-size: 16px !important; } /* no zoom on iOS */
 }

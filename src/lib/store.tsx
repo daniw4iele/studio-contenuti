@@ -35,6 +35,8 @@ interface Store {
 }
 
 const Ctx = createContext<Store | null>(null)
+const normContent = (c: Content): Content => (c.format === 'Short' ? { ...c, format: 'Reel' } : c)
+
 export const useStore = () => {
   const s = useContext(Ctx)
   if (!s) throw new Error('StoreProvider mancante')
@@ -79,7 +81,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       ])
       setMetrics(m)
       setDocs(dc)
-      setContents(c)
+      setContents(c.map(normContent))
       setPlatforms(p.length ? p : DEFAULT_PLATFORMS)
       setProfiles(pr)
     } catch (e: any) {
@@ -95,7 +97,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const unsub = backend.subscribe(e => {
       if (e.table === 'contents') {
         if (e.type === 'DELETE') setContents(l => l.filter(x => x.id !== e.oldId))
-        else setContents(l => upsert(l, e.row))
+        else setContents(l => upsert(l, normContent(e.row)))
       } else if (e.table === 'platforms' && e.type !== 'DELETE') setPlatforms(l => upsert(l, e.row))
       else if (e.table === 'profiles' && e.type !== 'DELETE') setProfiles(l => upsert(l, e.row))
       else if (e.table === 'docs') {

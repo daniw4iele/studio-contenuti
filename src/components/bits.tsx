@@ -1,5 +1,5 @@
 import type { Content, Platform, Profile } from '../lib/types'
-import { statusById, COMPLIANCE } from '../lib/constants'
+import { statusById, COMPLIANCE, normFormat } from '../lib/constants'
 import { useSyncExternalStore } from 'react'
 import { initials, relDay, isOverdue, cx, subscribeSeen, getSeenSnapshot } from '../lib/utils'
 import { useStore } from '../lib/store'
@@ -35,11 +35,11 @@ export function StatusPill({ status }: { status: Content['status'] }) {
   return <span className="spill" style={{ ['--sc' as any]: s.color }}><i />{s.short}</span>
 }
 
-// Bandierina dei canali: un segmento colorato per ogni social. YouTube Short = solo contorno rosso, interno bianco.
+// Bandierina dei canali: un segmento colorato per ogni social. YouTube + Reel (= Short) = solo contorno rosso, interno bianco.
 export function FlagStrip({ c, platforms }: { c: Content; platforms: Platform[] }) {
   const ps = platforms.filter(p => c.platforms.includes(p.id))
   if (!ps.length) return null
-  const isShort = c.format === 'Short'
+  const isShort = normFormat(c.format) === 'Reel'
   return (
     <div className="flag" aria-hidden="true" title={ps.map(p => p.name + (p.id === 'youtube' && isShort ? ' (Short)' : '')).join(' · ')}>
       {ps.map(p => (
