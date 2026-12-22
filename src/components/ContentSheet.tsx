@@ -190,7 +190,7 @@ export function ContentSheet({ id, onClose, autoFocusTitle }: { id: string; onCl
     save({ platforms: c.platforms.includes(pid) ? c.platforms.filter(x => x !== pid) : [...c.platforms, pid] })
   const comp = COMPLIANCE.find(x => x.id === c.compliance)!
   const author = profiles.find(p => p.id === c.created_by)
-  const fullText = [c.caption.trim(), c.hashtags.trim()].filter(Boolean).join('\n\n\n')
+  const fullText = joinText(c.caption, c.hashtags)
   const copyAll = async () => {
     try { await navigator.clipboard.writeText(fullText) } catch {
       const t = document.createElement('textarea'); t.value = fullText; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove()
@@ -246,9 +246,8 @@ export function ContentSheet({ id, onClose, autoFocusTitle }: { id: string; onCl
           )}
 
           <section className="sec">
-            <div className="sec-head"><h4 className="h-pink">Descrizione / didascalia</h4><span className="owner owner-pink">Alina</span><span className="muted-text small">{c.caption.length} caratteri</span></div>
-            <Field value={c.caption} onSave={v => save({ caption: v })} multiline rows={4} className="doc-field" placeholder="Testo del post o descrizione del video…" />
-            <Field value={c.hashtags} onSave={v => save({ hashtags: v })} placeholder="#hashtag #parolechiave" className="mt8" />
+            <div className="sec-head"><h4 className="h-pink">Descrizione / didascalia</h4><span className="owner owner-pink">Alina</span><span className="muted-text small">{fullText.length} caratteri</span></div>
+            <Field value={fullText} onSave={v => save(splitText(v))} multiline rows={6} className="doc-field" placeholder="Testo del post o descrizione del video… (gli #hashtag vanno in fondo, dopo due righe vuote)" />
           </section>
 
           <section className="sec">
@@ -358,6 +357,17 @@ export function ContentSheet({ id, onClose, autoFocusTitle }: { id: string; onCl
       </aside>
     </>
   )
+}
+
+/** Didascalia e hashtag sono mostrati come un solo testo: gli hashtag stanno in fondo, dopo due righe vuote. */
+function joinText(caption: string, hashtags: string) {
+  return [caption.trim(), hashtags.trim()].filter(Boolean).join('\n\n\n')
+}
+function splitText(v: string): Pick<Content, 'caption' | 'hashtags'> {
+  const parts = v.replace(/\s+$/, '').split(/\n[ \t]*\n/)
+  const last = parts[parts.length - 1].trim()
+  if (/^(#\S+\s*)+$/.test(last)) return { caption: parts.slice(0, -1).join('\n\n').trim(), hashtags: last }
+  return { caption: v.trim(), hashtags: '' }
 }
 
 function wordCount(s: string) {
