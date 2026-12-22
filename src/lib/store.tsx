@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { backend } from './backend'
-import type { AppUser, ChangeEvent, Content, Doc, Metric, Platform, Profile } from './types'
-import { APPROVER_IDS, DEFAULT_PLATFORMS } from './constants'
+import type { AppUser, ChangeEvent, Content, StatusId, Doc, Metric, Platform, Profile } from './types'
+import { APPROVER_IDS, DEFAULT_PLATFORMS, canBeRiserva } from './constants'
 
 interface Store {
   user: AppUser | null
@@ -22,6 +22,11 @@ interface Store {
   removeMetric(id: string): Promise<void>
   createContent(init: Partial<Content>): Promise<Content>
   updateContent(id: string, patch: Partial<Content>): Promise<void>
+  /** Cambia stato rispettando le regole della riserva; da «riserva» a «programmato» chiede la data. */
+  setStatus(id: string, status: StatusId): void
+  schedulePrompt: Content | null
+  confirmSchedule(date: string, time: string | null): void
+  cancelSchedule(): void
   deleteContent(id: string): Promise<void>
   updatePlatform(id: string, patch: Partial<Platform>): Promise<void>
   updateProfile(id: string, patch: Partial<Profile>): Promise<void>
@@ -131,6 +136,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  const [scheduleId, setScheduleId] = useState<string | null>(null)
+  const setStatus = useCallback((id: string, status: StatusId) => {
+    const c = contents.find(x => x.id === id)
+    if (!c || c.status === status) return
+    if (status === 'riserva') {
+      if (!canBeRiserva(c)) { setError('La riserva è solo per schede di formato Video lungo su YouTube (solo YouTube).'); return }
+      updateContent(id, { status, publish_date: null, publish_time: null })
+    } else if (status === 'programmato' && c.status === 'riserva') {
+      setScheduleId(id) // la data si chiede prima di cambiare stato
+    } else updateContent(id, { status })
+  }, [contents, updateContent])
+  const confirmSchedule = useCallback((date: string, time: string | null) => {
+    if (scheduleId) updateContent(scheduleId, { status: 'programmato', publish_date: date, publish_time: time })
+    setScheduleId(null)
+  }, [scheduleId, updateContent])
+  const cancelSchedule = useCallback(() => setScheduleId(null), [])
+  const schedulePrompt = useMemo(() => contents.find(x => x.id === scheduleId) ?? null, [contents, scheduleId])
+
   const deleteContent = useCallback(async (id: string) => {
     setContents(l => l.filter(x => x.id !== id))
     await backend.remove('contents', id)
@@ -184,7 +207,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const value: Store = {
     user, authReady, loading, error, contents, platforms: [...platforms].sort((a, b) => a.position - b.position), profiles, me, metrics, docs, canApprove: !!user && APPROVER_IDS.includes(user.id), saveDoc, createDoc, removeDoc, addMetric, removeMetric,
-    createContent, updateContent, deleteContent, updatePlatform, updateProfile, subscribe, reload,
+    createContent, updateContent, setStatus, schedulePrompt, confirmSchedule, cancelSchedule, deleteContent, updatePlatform, updateProfile, subscribe, reload,
   }
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

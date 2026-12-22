@@ -144,6 +144,17 @@ begin
   end loop;
 end $$;
 
+-- ---------- Riserva sempreverde ----------
+-- Stato «riserva»: solo Video lungo su YouTube, senza data; privati su YouTube finché non vengono programmati.
+alter type public.content_status add value if not exists 'riserva' before 'programmato';
+-- (da eseguire dopo il comando sopra, in una transazione separata)
+alter table public.contents drop constraint if exists contents_riserva_check;
+alter table public.contents add constraint contents_riserva_check check (
+  status <> 'riserva' or (format = 'Video lungo' and platforms = array['youtube']::text[] and publish_date is null and publish_time is null)
+);
+-- claude_add_content accetta p_status in ('idea','bozza','riserva') (riserva: Video lungo + youtube + nessuna data);
+-- claude_update_draft modifica schede di Claude in 'idea', 'bozza' o 'riserva'. Definizioni aggiornate nelle migrations su Supabase.
+
 -- Metriche e aggiornamento notturno YouTube (vedi migrations su Supabase: metrics, youtube_sync_cron)
 -- cron: 'youtube-sync-notte' alle 03:17 UTC chiama private.run_youtube_sync() -> edge function youtube-sync
 

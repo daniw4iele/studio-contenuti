@@ -616,3 +616,14 @@ kbd { font: 11px ui-monospace, SFMono-Regular, monospace; padding: 1px 5px; bord
   .quick-foot .grow { display: none; }
   .toast { bottom: calc(80px + var(--safe-b)); }
 }
+
+/* Riserva sempreverde */
+.riserva-count { background: color-mix(in srgb, #12A594 14%, transparent); color: #0B7A6D; font-size: 12.5px; font-weight: 650; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
+.schedule-dialog {
+  position: fixed; z-index: 61; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(360px, calc(100vw - 32px));
+  background: var(--panel); border-radius: 14px; box-shadow: var(--shadow-lg); padding: 20px; display: flex; flex-direction: column; gap: 12px;
+}
+.schedule-dialog h3 { margin: 0; font-size: 16px; }
+.schedule-dialog p { margin: 0; }
+.schedule-row { display: flex; gap: 8px; }
+.schedule-foot { display: flex; justify-content: flex-end; gap: 8px; }

@@ -1,4 +1,4 @@
-export type StatusId = 'idea' | 'bozza' | 'da_creare' | 'da_approvare' | 'programmato' | 'pubblicato'
+export type StatusId = 'idea' | 'bozza' | 'da_creare' | 'da_approvare' | 'riserva' | 'programmato' | 'pubblicato'
 export type Compliance = 'non_controllata' | 'superata' | 'da_riscrivere' | 'dubbio'
 
 export interface LinkItem { label: string; url: string }
