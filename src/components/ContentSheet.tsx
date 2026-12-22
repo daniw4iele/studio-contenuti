@@ -246,15 +246,17 @@ export function ContentSheet({ id, onClose, autoFocusTitle }: { id: string; onCl
           )}
 
           <section className="sec">
-            <div className="sec-head"><h4>Copione</h4><span className="muted-text small">{wordCount(c.script)}</span></div>
-            <Field value={c.script} onSave={v => save({ script: v })} multiline rows={6} className="doc-field" placeholder="Scrivi o incolla il copione…" />
-          </section>
-
-          <section className="sec">
-            <div className="sec-head"><h4>Descrizione / didascalia</h4><span className="muted-text small">{c.caption.length} caratteri</span></div>
+            <div className="sec-head"><h4 className="h-pink">Descrizione / didascalia</h4><span className="owner owner-pink">Alina</span><span className="muted-text small">{c.caption.length} caratteri</span></div>
             <Field value={c.caption} onSave={v => save({ caption: v })} multiline rows={4} className="doc-field" placeholder="Testo del post o descrizione del video…" />
             <Field value={c.hashtags} onSave={v => save({ hashtags: v })} placeholder="#hashtag #parolechiave" className="mt8" />
           </section>
+
+          <section className="sec">
+            <div className="sec-head"><h4 className="h-blue">Copione</h4><span className="owner owner-blue">Daniele</span><span className="muted-text small">{wordCount(c.script)}</span></div>
+            <Field value={c.script} onSave={v => save({ script: v })} multiline rows={6} className="doc-field" placeholder="Scrivi o incolla il copione…" />
+          </section>
+
+          {!!c.compliance_checks?.answers && <ComplianceCheck key={c.id} c={c} save={save} />}
 
           <div className="props">
             <label className="prop-label">Piattaforme</label>
@@ -339,7 +341,6 @@ export function ContentSheet({ id, onClose, autoFocusTitle }: { id: string; onCl
           </div>
 
           <MetricsSection key={'m' + c.id} c={c} />
-          {!!c.compliance_checks?.answers && <ComplianceCheck key={c.id} c={c} save={save} />}
 
           <Links links={c.links ?? []} onSave={l => save({ links: l })} />
           <Checklist contentId={c.id} />

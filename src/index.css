@@ -632,3 +632,9 @@ kbd { font: 11px ui-monospace, SFMono-Regular, monospace; padding: 1px 5px; bord
 .schedule-row { display: flex; gap: 8px; }
 .schedule-foot { display: flex; justify-content: flex-end; gap: 8px; }
 
+.sec-head h4.h-pink { color: #db2777; }
+.sec-head h4.h-blue { color: #2563eb; }
+.sec-head h4.h-pink, .sec-head h4.h-blue { flex: 0 0 auto; }
+.owner { font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 99px; flex: 1 1 auto; max-width: max-content; margin-right: auto; }
+.owner-pink { color: #db2777; background: #fce7f3; }
+.owner-blue { color: #2563eb; background: #dbeafe; }
