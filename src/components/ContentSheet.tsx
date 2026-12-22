@@ -175,6 +175,7 @@ export function ContentSheet({ id, onClose, autoFocusTitle }: { id: string; onCl
   const { contents, platforms, profiles, updateContent, setStatus, deleteContent, createContent, canApprove } = useStore()
   const c = contents.find(x => x.id === id)
   const [confirmDel, setConfirmDel] = useState(false)
+  const [copied, setCopied] = useState(false)
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape' && !(e.target as HTMLElement)?.closest?.('input,textarea')) onClose() }
     window.addEventListener('keydown', k)
@@ -189,6 +190,13 @@ export function ContentSheet({ id, onClose, autoFocusTitle }: { id: string; onCl
     save({ platforms: c.platforms.includes(pid) ? c.platforms.filter(x => x !== pid) : [...c.platforms, pid] })
   const comp = COMPLIANCE.find(x => x.id === c.compliance)!
   const author = profiles.find(p => p.id === c.created_by)
+  const fullText = joinText(c.caption, c.hashtags)
+  const copyAll = async () => {
+    try { await navigator.clipboard.writeText(fullText) } catch {
+      const t = document.createElement('textarea'); t.value = fullText; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove()
+    }
+    setCopied(true); window.setTimeout(() => setCopied(false), 1800)
+  }
 
   return (
     <>
@@ -204,6 +212,9 @@ export function ContentSheet({ id, onClose, autoFocusTitle }: { id: string; onCl
             ))}
           </div>
           <div className="sheet-actions">
+            <button className="btn btn-primary btn-sm" onClick={copyAll} disabled={!fullText} title="Copia didascalia + hashtag (due righe vuote in mezzo)">
+              {copied ? <><Check size={14} /> Copiato</> : <><Copy size={14} /> Copia tutto il testo</>}
+            </button>
             <button className="icon-btn ghost" title="Duplica" onClick={async () => {
               const { id: _i, created_at: _c, updated_at: _u, notion_id: _n, created_by: _b, ...rest } = c
               await createContent({ ...rest, title: c.title + ' (copia)', compliance: 'non_controllata', compliance_checks: {}, approved: false, approved_at: null, approved_by: null, position: Date.now() })
@@ -233,6 +244,18 @@ export function ContentSheet({ id, onClose, autoFocusTitle }: { id: string; onCl
               <Field value={c.notes} onSave={v => save({ notes: v })} multiline rows={3} className="doc-field" placeholder="Descrivi lo spunto: da dove nasce, cosa vuoi dire…" />
             </section>
           )}
+
+          <section className="sec">
+            <div className="sec-head"><h4 className="h-pink">Descrizione / didascalia</h4><span className="owner owner-pink">Alina</span><span className="muted-text small">{fullText.length} caratteri</span></div>
+            <Field value={fullText} onSave={v => save(splitText(v))} multiline rows={6} className="doc-field" placeholder="Testo del post o descrizione del video… (gli #hashtag vanno in fondo, dopo due righe vuote)" />
+          </section>
+
+          <section className="sec">
+            <div className="sec-head"><h4 className="h-blue">Copione</h4><span className="owner owner-blue">Daniele</span><span className="muted-text small">{wordCount(c.script)}</span></div>
+            <Field value={c.script} onSave={v => save({ script: v })} multiline rows={6} className="doc-field" placeholder="Scrivi o incolla il copione…" />
+          </section>
+
+          {!!c.compliance_checks?.answers && <ComplianceCheck key={c.id} c={c} save={save} />}
 
           <div className="props">
             <label className="prop-label">Piattaforme</label>
@@ -317,18 +340,6 @@ export function ContentSheet({ id, onClose, autoFocusTitle }: { id: string; onCl
           </div>
 
           <MetricsSection key={'m' + c.id} c={c} />
-          {!!c.compliance_checks?.answers && <ComplianceCheck key={c.id} c={c} save={save} />}
-
-          <section className="sec">
-            <div className="sec-head"><h4>Copione</h4><span className="muted-text small">{wordCount(c.script)}</span></div>
-            <Field value={c.script} onSave={v => save({ script: v })} multiline rows={6} className="doc-field" placeholder="Scrivi o incolla il copione…" />
-          </section>
-
-          <section className="sec">
-            <div className="sec-head"><h4>Descrizione / didascalia</h4><span className="muted-text small">{c.caption.length} caratteri</span></div>
-            <Field value={c.caption} onSave={v => save({ caption: v })} multiline rows={4} className="doc-field" placeholder="Testo del post o descrizione del video…" />
-            <Field value={c.hashtags} onSave={v => save({ hashtags: v })} placeholder="#hashtag #parolechiave" className="mt8" />
-          </section>
 
           <Links links={c.links ?? []} onSave={l => save({ links: l })} />
           <Checklist contentId={c.id} />
@@ -346,6 +357,17 @@ export function ContentSheet({ id, onClose, autoFocusTitle }: { id: string; onCl
       </aside>
     </>
   )
+}
+
+/** Didascalia e hashtag sono mostrati come un solo testo: gli hashtag stanno in fondo, dopo due righe vuote. */
+function joinText(caption: string, hashtags: string) {
+  return [caption.trim(), hashtags.trim()].filter(Boolean).join('\n\n\n')
+}
+function splitText(v: string): Pick<Content, 'caption' | 'hashtags'> {
+  const parts = v.replace(/\s+$/, '').split(/\n[ \t]*\n/)
+  const last = parts[parts.length - 1].trim()
+  if (/^(#\S+\s*)+$/.test(last)) return { caption: parts.slice(0, -1).join('\n\n').trim(), hashtags: last }
+  return { caption: v.trim(), hashtags: '' }
 }
 
 function wordCount(s: string) {
