@@ -631,3 +631,4 @@ kbd { font: 11px ui-monospace, SFMono-Regular, monospace; padding: 1px 5px; bord
 .schedule-dialog p { margin: 0; }
 .schedule-row { display: flex; gap: 8px; }
 .schedule-foot { display: flex; justify-content: flex-end; gap: 8px; }
+
