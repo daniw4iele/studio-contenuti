@@ -166,6 +166,6 @@ alter table public.contents add constraint contents_riserva_check check (
 -- contents.linked_content_id: collegamento reciproco tra due schede (trigger contents_sync_link tiene allineate le due parti).
 -- claude_link_contents(p_a, p_b) collega due schede (p_b null = scollega); claude_get_link(p_id) legge il collegamento e l'avviso.
 -- link_warning(): avviso se il Reel è programmato/ha data ma il video lungo collegato non è ancora pubblicato.
--- Riserva ora accetta anche Reel con piattaforma solo instagram (sempre senza data); claude_add_content('riserva') aggiornata.
+-- Riserva ora accetta anche i Reel su qualsiasi piattaforma (sempre senza data); claude_add_content('riserva') aggiornata.
 -- Definizioni complete nella migration «contenuto_collegato_e_riserva_reel» su Supabase.
 alter table public.contents add column if not exists linked_content_id uuid references public.contents(id) on delete set null;
