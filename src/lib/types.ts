@@ -18,6 +18,7 @@ export interface Content {
   caption: string
   hashtags: string
   links: LinkItem[]
+  linked_content_id: string | null // «Contenuto collegato» (video lungo ↔ Reel), reciproco
   compliance: Compliance
   compliance_note: string
   compliance_checks: ComplianceChecks

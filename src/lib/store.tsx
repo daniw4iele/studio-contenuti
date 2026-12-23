@@ -143,8 +143,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const c = contents.find(x => x.id === id)
     if (!c || c.status === status) return
     if (status === 'riserva') {
-      if (!canBeRiserva(c)) { setError('La riserva è solo per schede di formato Video lungo su YouTube (solo YouTube).'); return }
-      updateContent(id, { status, publish_date: null, publish_time: null })
+      if (!canBeRiserva(c)) { setError('La riserva è solo per Video lungo su YouTube (solo YouTube) o per Reel, con almeno una piattaforma.'); return }
+      updateContent(id, { status, publish_date: null, publish_time: null, format: c.format })
     } else if (status === 'programmato' && c.status === 'riserva') {
       setScheduleId(id) // la data si chiede prima di cambiare stato
     } else updateContent(id, { status })

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { X, Trash2, Copy, Check, Send, Sparkles, Users, BadgeCheck, ArrowRight } from 'lucide-react'
+import { X, Trash2, Copy, Check, Send, Sparkles, Users, BadgeCheck, ArrowRight, Link2, TriangleAlert } from 'lucide-react'
 import { backend } from '../lib/backend'
-import { COMPLIANCE, FORMATS, STATUSES } from '../lib/constants'
+import { COMPLIANCE, FORMATS, STATUSES, normFormat, statusById } from '../lib/constants'
 import { useStore } from '../lib/store'
 import type { Comment, Content } from '../lib/types'
 import { cx, fmt, timeAgo, markSeen } from '../lib/utils'
@@ -90,6 +90,46 @@ function Comments({ contentId }: { contentId: string }) {
   )
 }
 
+/** Avviso: il Reel è programmato (o ha una data) ma il video lungo collegato non è ancora pubblicato. */
+export function linkWarning(a: Content, b: Content): string | null {
+  const [v, r] = normFormat(a.format) === 'Video lungo' && normFormat(b.format) === 'Reel' ? [a, b]
+    : normFormat(b.format) === 'Video lungo' && normFormat(a.format) === 'Reel' ? [b, a] : [null, null]
+  if (!v || !r || v.status === 'pubblicato') return null
+  if (r.status === 'programmato' || r.status === 'pubblicato' || r.publish_date)
+    return `Il Reel è programmato${r.publish_date ? ` per il ${fmt(r.publish_date, 'd MMM')}` : ''}, ma il video lungo non è ancora pubblicato (${statusById[v.status].short}${v.publish_date ? `, ${fmt(v.publish_date, 'd MMM')}` : ''}).`
+  return null
+}
+
+function LinkedContent({ c, save }: { c: Content; save(p: Partial<Content>): void }) {
+  const { contents } = useStore()
+  const other = c.linked_content_id ? contents.find(x => x.id === c.linked_content_id) : undefined
+  const open = (id: string) => { location.hash = location.hash.replace(/\/[^/]*$/, '/' + id) }
+  const candidates = contents
+    .filter(x => x.id !== c.id && (!x.linked_content_id || x.linked_content_id === c.id))
+    .filter(x => { const f = normFormat(c.format); return f === 'Video lungo' ? normFormat(x.format) === 'Reel' : f === 'Reel' ? normFormat(x.format) === 'Video lungo' : true })
+    .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
+  const warn = other ? linkWarning(c, other) : null
+  return (
+    <>
+      {other ? (
+        <div className="row linked-row">
+          <button className="linked-card" onClick={() => open(other.id)} title="Apri la scheda collegata">
+            <Link2 size={14} /><b>{other.title || 'Senza titolo'}</b>
+            <span className="muted-text small">{normFormat(other.format) ?? ''} · {statusById[other.status].short}</span>
+          </button>
+          <button className="link-btn" onClick={() => save({ linked_content_id: null })}>Scollega</button>
+        </div>
+      ) : (
+        <select className="field select" value="" onChange={e => e.target.value && save({ linked_content_id: e.target.value })}>
+          <option value="">Nessuno: scegli la scheda da collegare…</option>
+          {candidates.map(x => <option key={x.id} value={x.id}>{x.title || 'Senza titolo'} ({normFormat(x.format) ?? '—'})</option>)}
+        </select>
+      )}
+      {warn && <div className="link-warn"><TriangleAlert size={14} />{warn}</div>}
+    </>
+  )
+}
+
 export function ContentSheet({ id, onClose, autoFocusTitle }: { id: string; onClose(): void; autoFocusTitle?: boolean }) {
   const { contents, platforms, profiles, updateContent, setStatus, deleteContent, createContent, canApprove } = useStore()
   const c = contents.find(x => x.id === id)
@@ -135,8 +175,8 @@ export function ContentSheet({ id, onClose, autoFocusTitle }: { id: string; onCl
               {copied ? <><Check size={14} /> Copiato</> : <><Copy size={14} /> Copia tutto il testo</>}
             </button>
             <button className="icon-btn ghost" title="Duplica" onClick={async () => {
-              const { id: _i, created_at: _c, updated_at: _u, notion_id: _n, created_by: _b, ...rest } = c
-              await createContent({ ...rest, title: c.title + ' (copia)', compliance: 'non_controllata', compliance_checks: {}, approved: false, approved_at: null, approved_by: null, position: Date.now() })
+              const { id: _i, created_at: _c, updated_at: _u, notion_id: _n, created_by: _b, linked_content_id: _l, ...rest } = c
+              await createContent({ ...rest, title: c.title + ' (copia)', compliance: 'non_controllata', compliance_checks: {}, linked_content_id: null, approved: false, approved_at: null, approved_by: null, position: Date.now() })
             }}><Copy size={17} /></button>
             {confirmDel ? (
               <span className="confirm">Eliminare?
@@ -205,6 +245,9 @@ export function ContentSheet({ id, onClose, autoFocusTitle }: { id: string; onCl
                 {c.publish_date && <span className="muted-text small">{fmt(c.publish_date, 'EEEE')}</span>}
               </>)}
             </div>
+
+            <label className="prop-label">Contenuto collegato</label>
+            <div className="prop col"><LinkedContent c={c} save={save} /></div>
 
             <label className="prop-label">Scadenza</label>
             <div className="prop row">

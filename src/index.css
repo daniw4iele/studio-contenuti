@@ -619,3 +619,9 @@ kbd { font: 11px ui-monospace, SFMono-Regular, monospace; padding: 1px 5px; bord
 .owner { font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 99px; flex: 1 1 auto; max-width: max-content; margin-right: auto; }
 .owner-pink { color: #db2777; background: #fce7f3; }
 .owner-blue { color: #2563eb; background: #dbeafe; }
+
+.linked-row { align-items: center; gap: 10px; flex-wrap: wrap; }
+.linked-card { display: inline-flex; align-items: center; gap: 7px; flex-wrap: wrap; text-align: left; font: inherit; font-size: 13.5px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border, #e3e3e8); background: transparent; color: inherit; cursor: pointer; }
+.linked-card:hover { border-color: #0090FF; }
+.link-warn { display: flex; gap: 6px; align-items: flex-start; font-size: 12.5px; color: #B45309; background: color-mix(in srgb, #E5A000 14%, transparent); padding: 6px 9px; border-radius: 8px; margin-top: 6px; }
+.link-warn svg { flex: none; margin-top: 2px; }
