@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { X, Trash2, Copy, Check, Send, Sparkles, Users, BadgeCheck, ArrowRight, Link2, TriangleAlert } from 'lucide-react'
+import { X, Trash2, Copy, Check, Send, Sparkles, Users, BadgeCheck, ArrowRight, Link2, TriangleAlert, ExternalLink } from 'lucide-react'
 import { backend } from '../lib/backend'
 import { COMPLIANCE, FORMATS, STATUSES, normFormat, statusById } from '../lib/constants'
 import { useStore } from '../lib/store'
@@ -127,6 +127,31 @@ function LinkedContent({ c, save }: { c: Content; save(p: Partial<Content>): voi
       )}
       {warn && <div className="link-warn"><TriangleAlert size={14} />{warn}</div>}
     </>
+  )
+}
+
+const ORIGINAL_LABEL = 'Video originale'
+/** «Link del video originale»: di solito non serve (si carica e si butta), quindi compare solo se c'è o se lo aggiungi. */
+function OriginalLink({ c, save }: { c: Content; save(p: Partial<Content>): void }) {
+  const current = c.links.find(l => l.label === ORIGINAL_LABEL)?.url ?? ''
+  const [adding, setAdding] = useState(false)
+  const set = (url: string) => {
+    const u = url.trim()
+    const others = c.links.filter(l => l.label !== ORIGINAL_LABEL)
+    save({ links: u ? [{ label: ORIGINAL_LABEL, url: u }, ...others] : others })
+  }
+  if (!current && !adding) {
+    return <button className="link-btn add-original" onClick={() => setAdding(true)}>+ Aggiungi link del video originale</button>
+  }
+  const href = /^https?:\/\//i.test(current) ? current : current ? 'https://' + current : ''
+  return (
+    <section className="sec">
+      <div className="sec-head"><h4>Link del video originale</h4></div>
+      <div className="row original-row">
+        <Field value={current} onSave={set} className="boxed" placeholder="Incolla il link (Drive, ecc.)" autoFocus={adding && !current} />
+        {href && <a className="btn btn-primary btn-sm" href={href} target="_blank" rel="noopener noreferrer"><ExternalLink size={14} /> Apri</a>}
+      </div>
+    </section>
   )
 }
 
@@ -304,6 +329,8 @@ export function ContentSheet({ id, onClose, autoFocusTitle }: { id: string; onCl
           <MetricsSection key={'m' + c.id} c={c} />
 
           <Comments contentId={c.id} />
+
+          <OriginalLink c={c} save={save} />
 
           {c.status !== 'idea' && <section className="sec">
             <div className="sec-head"><h4>Note</h4></div>

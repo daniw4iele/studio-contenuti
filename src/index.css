@@ -625,3 +625,8 @@ kbd { font: 11px ui-monospace, SFMono-Regular, monospace; padding: 1px 5px; bord
 .linked-card:hover { border-color: #0090FF; }
 .link-warn { display: flex; gap: 6px; align-items: flex-start; font-size: 12.5px; color: #B45309; background: color-mix(in srgb, #E5A000 14%, transparent); padding: 6px 9px; border-radius: 8px; margin-top: 6px; }
 .link-warn svg { flex: none; margin-top: 2px; }
+
+.original-row { display: flex; gap: 8px; align-items: center; }
+.original-row .field { flex: 1; min-width: 0; }
+.original-row .btn { flex: none; text-decoration: none; }
+.add-original { align-self: flex-start; margin: 4px 0 12px; }
