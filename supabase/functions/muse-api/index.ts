@@ -3,7 +3,6 @@
 // Non può approvare, programmare, pubblicare né eliminare. Per revocare l'accesso: cambiare o togliere il secret.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
-const KEY = Deno.env.get('MUSE_API_KEY') ?? ''
 const BASE = `${Deno.env.get('SUPABASE_URL')}/functions/v1/muse-api`
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
 
@@ -13,12 +12,24 @@ const UUID = /^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$/i
 const STATI = ['idea', 'bozza', 'da_creare', 'da_approvare', 'riserva', 'programmato', 'pubblicato']
 const FORMATI = ['Video lungo', 'Reel', 'Carosello', 'Storia', 'Post', 'Articolo']
 
-async function authorized(req: Request) {
-  if (KEY.length < 24) return false
-  const given = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '') || (req.headers.get('x-muse-key') ?? '')
+// Tollera spazi, virgolette e «Bearer» incollati per sbaglio insieme alla chiave
+const clean = (s: string) => s.trim().replace(/^MUSE_API_KEY\s*=\s*/, '').replace(/^(Bearer\s+)+/i, '').replace(/^["'`]+|["'`]+$/g, '').trim()
+const KEY = clean(Deno.env.get('MUSE_API_KEY') ?? '')
+
+// null = accesso consentito, altrimenti il motivo del rifiuto (mai la chiave, nemmeno nei log)
+async function denied(req: Request): Promise<string | null> {
+  const given = clean(req.headers.get('authorization') ?? '') || clean(req.headers.get('x-muse-key') ?? '')
+  const log = (motivo: string) => console.warn(JSON.stringify({ motivo, lunghezza_ricevuta: given.length, lunghezza_attesa: KEY.length }))
+  if (KEY.length < 24) {
+    log('secret assente o corto')
+    return KEY ? 'La chiave MUSE_API_KEY salvata su Supabase è troppo corta: servono almeno 24 caratteri' : 'La chiave MUSE_API_KEY non è ancora salvata nei Secrets di Supabase'
+  }
+  if (!given) { log('chiave non inviata'); return 'La richiesta è arrivata senza chiave. Usa Authorization: Bearer <chiave>' }
   const h = async (s: string) => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))
   const [a, b] = await Promise.all([h(given), h(KEY)])
-  return a.reduce((d, x, i) => d | (x ^ b[i]), 0) === 0
+  if (a.reduce((d, x, i) => d | (x ^ b[i]), 0) === 0) return null
+  log('chiave diversa')
+  return 'La chiave ricevuta è diversa da quella salvata su Supabase (MUSE_API_KEY)'
 }
 
 function must<T>(r: { data: T; error: { message: string } | null }): T {
@@ -96,7 +107,8 @@ async function handle(req: Request): Promise<Response> {
   const url = new URL(req.url)
   const path = url.pathname.replace(/^.*?\/muse-api/, '').replace(/\/+$/, '')
   if (req.method === 'GET' && (path === '' || path === '/openapi.json')) return json(openapi)
-  if (!(await authorized(req))) return json({ error: 'Chiave mancante o non valida. Usa Authorization: Bearer <chiave>' }, 401)
+  const no = await denied(req)
+  if (no) return json({ error: no }, 401)
   const route = `${req.method} ${path}`
 
   if (route === 'GET /inizia') {
