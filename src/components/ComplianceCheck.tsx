@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ChevronDown, ShieldCheck, Sparkles, RotateCcw } from 'lucide-react'
-import { COMPLIANCE_DUTIES, COMPLIANCE_QUESTIONS } from '../lib/constants'
+import { aiById, COMPLIANCE_DUTIES, COMPLIANCE_QUESTIONS } from '../lib/constants'
 import { useStore } from '../lib/store'
 import type { CheckAnswer, Compliance, Content } from '../lib/types'
 import { cx, timeAgo } from '../lib/utils'
@@ -22,8 +22,8 @@ export function ComplianceCheck({ c, save }: { c: Content; save: (p: Partial<Con
   const checks = c.compliance_checks ?? {}
   const answers = checks.answers ?? {}
   const sum = checkSummary(c)
-  const byClaude = checks.by === 'claude'
-  const byWho = byClaude ? null : profiles.find(p => p.id === checks.by)
+  const byAi = aiById(checks.by)
+  const byWho = byAi ? null : profiles.find(p => p.id === checks.by)
   const [open, setOpen] = useState(() => sum.done > 0 && !sum.passed || (['bozza', 'da_creare', 'da_approvare'].includes(c.status) && c.compliance !== 'superata'))
 
   const set = (id: string, v: CheckAnswer | boolean | undefined) => {
@@ -45,7 +45,7 @@ export function ComplianceCheck({ c, save }: { c: Content; save: (p: Partial<Con
   } else {
     verdict = { tone: 'ok', text: 'Tutte «no» e obblighi rispettati: pronto per il controllo finale di Daniele.', actions: [{ label: 'Segna come superata', s: 'superata' }] }
   }
-  if (byClaude && sum.done > 0) verdict.actions = verdict.actions.filter(a => a.s !== 'superata')
+  if (byAi && sum.done > 0) verdict.actions = verdict.actions.filter(a => a.s !== 'superata')
 
   return (
     <section className={cx('sec ccheck', open && 'open')}>
@@ -58,8 +58,8 @@ export function ComplianceCheck({ c, save }: { c: Content; save: (p: Partial<Con
 
       {open && (
         <div className="ccheck-body">
-          {byClaude && sum.done > 0 && (
-            <div className="ccheck-claude"><Sparkles size={13} />Precompilata da Claude: rileggete e confermate ogni risposta toccandola.</div>
+          {byAi && sum.done > 0 && (
+            <div className="ccheck-ai" style={{ ['--ai' as any]: byAi.color }}><Sparkles size={13} />Precompilata da {byAi.name}: rileggete e confermate ogni risposta toccandola.</div>
           )}
           <ol className="cq-list">
             {COMPLIANCE_QUESTIONS.map(q => {
@@ -101,7 +101,7 @@ export function ComplianceCheck({ c, save }: { c: Content; save: (p: Partial<Con
           </div>
 
           <div className="ccheck-foot muted-text small">
-            {checks.at ? <>Compilata {byClaude ? 'da Claude' : byWho ? `da ${byWho.display_name}` : ''} {timeAgo(checks.at)}</> : 'Nessuna risposta ancora'}
+            {checks.at ? <>Compilata {byAi ? `da ${byAi.name}` : byWho ? `da ${byWho.display_name}` : ''} {timeAgo(checks.at)}</> : 'Nessuna risposta ancora'}
             {sum.done > 0 && <button className="link-btn" onClick={() => save({ compliance_checks: {} })}><RotateCcw size={12} /> Azzera</button>}
             <span className="ccheck-note">Non sostituisce il giudizio di Daniele. Mai scrivere «approvato dalla compliance».</span>
           </div>

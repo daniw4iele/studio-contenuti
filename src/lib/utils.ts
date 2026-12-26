@@ -30,7 +30,7 @@ export function timeAgo(iso: string) {
   return fmt(iso, "d MMM 'alle' HH:mm")
 }
 
-// Proposte di Claude già aperte su questo dispositivo
+// Proposte delle AI già aperte su questo dispositivo
 const SEEN_KEY = 'studio-seen'
 const seenListeners = new Set<() => void>()
 let seen: Set<string> = (() => { try { return new Set<string>(JSON.parse(localStorage.getItem(SEEN_KEY) || '[]')) } catch { return new Set<string>() } })()

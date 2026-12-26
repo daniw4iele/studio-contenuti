@@ -1,6 +1,8 @@
 export type StatusId = 'idea' | 'bozza' | 'da_creare' | 'da_approvare' | 'riserva' | 'programmato' | 'pubblicato'
 export type Compliance = 'non_controllata' | 'superata' | 'da_riscrivere' | 'dubbio'
 
+export type AiId = 'claude' | 'muse'
+
 export interface LinkItem { label: string; url: string }
 
 export interface Content {
@@ -13,7 +15,7 @@ export interface Content {
   publish_time: string | null // HH:mm
   due_date: string | null
   assignee: string | null
-  origin: 'noi' | 'claude'
+  origin: 'noi' | AiId
   script: string
   caption: string
   hashtags: string
@@ -36,7 +38,7 @@ export interface Content {
 export interface Platform { id: string; name: string; color: string; active: boolean; position: number }
 export interface Profile { id: string; display_name: string; color: string }
 export interface ChecklistItem { id: string; content_id: string; text: string; done: boolean; position: number; created_at: string }
-export interface Comment { id: string; content_id: string; author: string | null; body: string; created_at: string }
+export interface Comment { id: string; content_id: string; author: string | null; ai?: AiId | null; body: string; created_at: string }
 
 export interface Doc {
   id: string
@@ -58,7 +60,7 @@ export interface ChangeEvent { table: TableName; type: 'INSERT' | 'UPDATE' | 'DE
 export type CheckAnswer = 'si' | 'no'
 export interface ComplianceChecks {
   answers?: Record<string, CheckAnswer | boolean>
-  by?: string        // id del profilo, oppure 'claude'
+  by?: string        // id del profilo, oppure 'claude' o 'muse'
   at?: string
 }
 

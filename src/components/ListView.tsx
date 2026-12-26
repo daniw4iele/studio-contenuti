@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { ArrowDown, ArrowUp, Sparkles } from 'lucide-react'
-import { STATUSES } from '../lib/constants'
+import { aiById, STATUSES } from '../lib/constants'
 import { useStore } from '../lib/store'
 import type { Content, StatusId } from '../lib/types'
 import { cx, fmt, timeAgo } from '../lib/utils'
@@ -54,7 +54,7 @@ export function ListView({ items, onOpen }: { items: Content[]; onOpen(id: strin
         {rows.map(c => (
           <div key={c.id} className="tr" onClick={() => onOpen(c.id)} role="button" tabIndex={0} onKeyDown={e => e.key === 'Enter' && onOpen(c.id)}>
             <span className="td td-title">
-              {c.origin === 'claude' && <Sparkles size={13} className="claude-ic" />}
+              {aiById(c.origin) && <Sparkles size={13} className="ai-ic" style={{ color: aiById(c.origin)!.color }} />}
               <span>{c.title || 'Senza titolo'}</span>
               {c.format && <span className="fmt">{c.format}</span>}
             </span>
