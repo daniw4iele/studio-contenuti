@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { BarChart3, BookOpen, CalendarDays, Columns3, Lightbulb, List, Plus, Search, Settings as Gear, Sparkles, X } from 'lucide-react'
 import { StoreProvider, useStore } from './lib/store'
-import type { Content } from './lib/types'
+import type { AiId, Content } from './lib/types'
+import { AIS } from './lib/constants'
 import { cx, subscribeSeen, getSeenSnapshot } from './lib/utils'
 import { Login } from './components/Login'
 import { Logo } from './components/Logo'
@@ -32,7 +33,7 @@ function parseHash(): { view: View; open: string | null } {
   return { view, open: id || null }
 }
 
-interface Filters { q: string; platforms: string[]; assignee: string | null; claude: boolean }
+interface Filters { q: string; platforms: string[]; assignee: string | null; ai: AiId | null }
 const FKEY = 'studio-filters'
 
 function Shell() {
@@ -45,9 +46,9 @@ function Shell() {
   const [toast, setToast] = useState<{ text: string; id: string } | null>(null)
   const hideToast = useCallback(() => setToast(null), [])
   const [filters, setFilters] = useState<Filters>(() => {
-    try { return { q: '', platforms: [], assignee: null, claude: false, ...JSON.parse(localStorage.getItem(FKEY) || '{}') } } catch { return { q: '', platforms: [], assignee: null, claude: false } }
+    try { return { q: '', platforms: [], assignee: null, ai: null, ...JSON.parse(localStorage.getItem(FKEY) || '{}') } } catch { return { q: '', platforms: [], assignee: null, ai: null } }
   })
-  useEffect(() => { localStorage.setItem(FKEY, JSON.stringify({ platforms: filters.platforms, assignee: filters.assignee, claude: filters.claude })) }, [filters])
+  useEffect(() => { localStorage.setItem(FKEY, JSON.stringify({ platforms: filters.platforms, assignee: filters.assignee, ai: filters.ai })) }, [filters])
 
   useEffect(() => {
     const on = () => {
@@ -93,16 +94,16 @@ function Shell() {
     return contents.filter(c =>
       (!filters.platforms.length || c.platforms.some(p => filters.platforms.includes(p))) &&
       (!filters.assignee || c.assignee === filters.assignee) &&
-      (!filters.claude || c.origin === 'claude') &&
+      (!filters.ai || c.origin === filters.ai) &&
       (!q || c.title.toLowerCase().includes(q) || c.script.toLowerCase().includes(q) || c.caption.toLowerCase().includes(q)),
     )
   }, [contents, filters])
 
   const seenSet = useSyncExternalStore(subscribeSeen, getSeenSnapshot)
-  const hasClaude = contents.some(c => c.origin === 'claude')
-  const unseenClaude = contents.filter(c => c.origin === 'claude' && !seenSet.has(c.id)).length
+  const ais = AIS.filter(a => filters.ai === a.id || contents.some(c => c.origin === a.id))
+    .map(a => ({ ...a, unseen: contents.filter(c => c.origin === a.id && !seenSet.has(c.id)).length }))
   const activePlatforms = platforms.filter(p => p.active || filters.platforms.includes(p.id))
-  const anyFilter = filters.q || filters.platforms.length || filters.assignee || filters.claude
+  const anyFilter = filters.q || filters.platforms.length || filters.assignee || filters.ai
   const riservaCount = contents.filter(c => c.status === 'riserva').length
   const title = VIEWS.find(v => v.id === route.view)!.label
 
@@ -149,12 +150,13 @@ function Shell() {
                   ))}
                 </div>
               )}
-              {hasClaude && (
-                <button className={cx('ptoggle claude-toggle', filters.claude && 'on')} onClick={() => setFilters(f => ({ ...f, claude: !f.claude }))} title="Solo le proposte di Claude">
-                  <Sparkles size={13} />Da Claude{unseenClaude > 0 && <b className="claude-count">{unseenClaude}</b>}
+              {ais.map(a => (
+                <button key={a.id} className={cx('ptoggle ai-toggle', filters.ai === a.id && 'on')} style={{ ['--pc' as any]: a.color, ['--ai' as any]: a.color }}
+                  onClick={() => setFilters(f => ({ ...f, ai: f.ai === a.id ? null : a.id }))} title={`Solo le proposte di ${a.name}`}>
+                  <Sparkles size={13} />Da {a.name}{a.unseen > 0 && <b className="ai-count">{a.unseen}</b>}
                 </button>
-              )}
-              {anyFilter ? <button className="link-btn" onClick={() => setFilters({ q: '', platforms: [], assignee: null, claude: false })}>Azzera filtri</button> : null}
+              ))}
+              {anyFilter ? <button className="link-btn" onClick={() => setFilters({ q: '', platforms: [], assignee: null, ai: null })}>Azzera filtri</button> : null}
             </div>
           )}
           {route.view !== 'impostazioni' && route.view !== 'documenti' && (

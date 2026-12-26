@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { X, Trash2, Copy, Check, Send, Sparkles, Users, BadgeCheck, ArrowRight, Link2, TriangleAlert, ExternalLink } from 'lucide-react'
 import { backend } from '../lib/backend'
-import { COMPLIANCE, FORMATS, STATUSES, normFormat, statusById } from '../lib/constants'
+import { AIS, aiById, COMPLIANCE, FORMATS, STATUSES, normFormat, statusById } from '../lib/constants'
 import { useStore } from '../lib/store'
 import type { Comment, Content } from '../lib/types'
 import { cx, fmt, timeAgo, markSeen } from '../lib/utils'
-import { Avatar, ClaudeAvatar } from './bits'
+import { Avatar, AiAvatar } from './bits'
 import { ComplianceCheck } from './ComplianceCheck'
 import { MetricsSection } from './MetricsSection'
 
@@ -70,9 +70,9 @@ function Comments({ contentId }: { contentId: string }) {
           const a = profiles.find(p => p.id === c.author)
           return (
             <div key={c.id} className="comment">
-              {c.author ? <Avatar profile={a} size={26} /> : <ClaudeAvatar size={26} />}
+              {c.author ? <Avatar profile={a} size={26} /> : <AiAvatar ai={c.ai} size={26} />}
               <div className="comment-body">
-                <div className="comment-meta"><b>{c.author ? (a?.display_name ?? 'Utente') : 'Claude'}</b><span>{timeAgo(c.created_at)}</span>
+                <div className="comment-meta"><b>{c.author ? (a?.display_name ?? 'Utente') : (aiById(c.ai) ?? AIS[0]).name}</b><span>{timeAgo(c.created_at)}</span>
                   {(c.author === user?.id || !c.author) && <button className="link-btn" onClick={() => { setItems(l => l.filter(x => x.id !== c.id)); backend.remove('comments', c.id) }}>Elimina</button>}
                 </div>
                 <div className="comment-text">{c.body}</div>
@@ -294,7 +294,9 @@ export function ContentSheet({ id, onClose, autoFocusTitle }: { id: string; onCl
             <div className="prop">
               <div className="seg small">
                 <button className={cx(c.origin === 'noi' && 'on')} onClick={() => save({ origin: 'noi' })}>Noi</button>
-                <button className={cx(c.origin === 'claude' && 'on')} onClick={() => save({ origin: 'claude' })}><Sparkles size={12} /> Claude</button>
+                {AIS.map(a => (
+                  <button key={a.id} className={cx(c.origin === a.id && 'on')} onClick={() => save({ origin: a.id })}><Sparkles size={12} /> {a.name}</button>
+                ))}
               </div>
             </div>
 

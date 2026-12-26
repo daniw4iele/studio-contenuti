@@ -1,7 +1,14 @@
-import type { StatusId, Compliance, Platform } from './types'
+import type { AiId, StatusId, Compliance, Platform } from './types'
+
+// Le AI che propongono contenuti nell'app
+export const AIS: { id: AiId; name: string; color: string }[] = [
+  { id: 'claude', name: 'Claude', color: '#8E4EC6' },
+  { id: 'muse', name: 'Muse', color: '#0A7CFF' },
+]
+export const aiById = (id?: string | null) => AIS.find(a => a.id === id)
 
 export const STATUSES: { id: StatusId; label: string; short: string; color: string; hint: string }[] = [
-  { id: 'idea', label: 'Cassetto idee', short: 'Idea', color: '#8B8D98', hint: 'Spunti nostri o di Claude' },
+  { id: 'idea', label: 'Cassetto idee', short: 'Idea', color: '#8B8D98', hint: 'Spunti nostri, di Claude o di Muse' },
   { id: 'bozza', label: 'Bozza', short: 'Bozza', color: '#E5A000', hint: 'Testo da revisionare' },
   { id: 'da_creare', label: 'Da girare / Canva', short: 'Da creare', color: '#E5484D', hint: 'Riprese o grafica da fare' },
   { id: 'da_approvare', label: 'Da approvare', short: 'Da approvare', color: '#8E4EC6', hint: 'Pronto, manca l’ok' },

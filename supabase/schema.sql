@@ -68,7 +68,7 @@ create table if not exists public.contents (
   publish_time text,
   due_date date,
   assignee uuid references public.profiles(id) on delete set null,
-  origin text not null default 'noi' check (origin in ('noi','claude')),
+  origin text not null default 'noi' check (origin in ('noi','claude','muse')),
   script text not null default '',
   caption text not null default '',
   hashtags text not null default '',
@@ -109,6 +109,7 @@ create table if not exists public.comments (
   id uuid primary key default gen_random_uuid(),
   content_id uuid not null references public.contents on delete cascade,
   author uuid default auth.uid() references public.profiles(id) on delete set null,
+  ai text check (ai in ('claude','muse')), -- autore AI; null con author null = Claude
   body text not null,
   created_at timestamptz not null default now()
 );
@@ -169,3 +170,6 @@ alter table public.contents add constraint contents_riserva_check check (
 -- Riserva ora accetta anche i Reel su qualsiasi piattaforma (sempre senza data); claude_add_content('riserva') aggiornata.
 -- Definizioni complete nella migration «contenuto_collegato_e_riserva_reel» su Supabase.
 alter table public.contents add column if not exists linked_content_id uuid references public.contents(id) on delete set null;
+
+-- ---------- Muse (AI di Meta) ----------
+-- Lavora solo tramite la edge function muse-api (secret MUSE_API_KEY). Funzioni muse_*: vedi migrations/20261226_muse.sql.

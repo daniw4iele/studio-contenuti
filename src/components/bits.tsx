@@ -1,5 +1,5 @@
-import type { Content, Platform, Profile } from '../lib/types'
-import { statusById, COMPLIANCE, normFormat } from '../lib/constants'
+import type { AiId, Content, Platform, Profile } from '../lib/types'
+import { statusById, COMPLIANCE, normFormat, aiById, AIS } from '../lib/constants'
 import { useSyncExternalStore } from 'react'
 import { initials, relDay, isOverdue, cx, subscribeSeen, getSeenSnapshot } from '../lib/utils'
 import { useStore } from '../lib/store'
@@ -22,9 +22,10 @@ export function Avatar({ profile, size = 22 }: { profile?: Profile | null; size?
   )
 }
 
-export function ClaudeAvatar({ size = 22 }: { size?: number }) {
+export function AiAvatar({ ai, size = 22 }: { ai?: AiId | null; size?: number }) {
+  const a = aiById(ai) ?? AIS[0]
   return (
-    <span className="avatar avatar-claude" title="Claude" style={{ width: size, height: size }}>
+    <span className="avatar avatar-ai" title={a.name} style={{ width: size, height: size, ['--ai' as any]: a.color }}>
       <Sparkles size={size * 0.55} />
     </span>
   )
@@ -55,26 +56,27 @@ export function ContentCard({ c, onOpen, compact, dragging }: { c: Content; onOp
   const who = profiles.find(p => p.id === c.assignee)
   const comp = COMPLIANCE.find(x => x.id === c.compliance)
   const seenSet = useSyncExternalStore(subscribeSeen, getSeenSnapshot)
-  const fresh = c.origin === 'claude' && !seenSet.has(c.id)
+  const ai = aiById(c.origin)
+  const fresh = !!ai && !seenSet.has(c.id)
   const awaiting = c.status === 'da_approvare' || c.status === 'programmato'
   const late = c.status !== 'pubblicato' && c.status !== 'programmato' && isOverdue(c.publish_date)
   return (
     <div className={cx('card', compact && 'card-compact', dragging && 'card-dragging')} onClick={onOpen} role="button" tabIndex={0}
       onKeyDown={e => { if (e.key === 'Enter') onOpen?.() }}
-      style={{ ['--sc' as any]: statusById[c.status].color }}>
+      style={{ ['--sc' as any]: statusById[c.status].color, ['--ai' as any]: ai?.color }}>
       {compact ? (
         <div className="card-compact-row">
           <span className="sdot" />
-          {fresh && <span className="claude-dot" title="Nuova proposta di Claude" />}
+          {fresh && <span className="ai-dot" title={`Nuova proposta di ${ai.name}`} />}
           <span className="card-title">{c.title || 'Senza titolo'}</span>
         </div>
       ) : (
         <>
           <div className="card-top">
             <div className="chips">{ps.map(p => <PlatformChip key={p.id} p={p} />)}{c.format && <span className="fmt">{c.format}</span>}</div>
-            {c.origin === 'claude' && (fresh
-              ? <span className="claude-new" title="Nuova proposta di Claude, non ancora aperta"><Sparkles size={11} />Nuovo</span>
-              : <span className="claude-tag" title="Proposto da Claude"><Sparkles size={12} /></span>)}
+            {ai && (fresh
+              ? <span className="ai-new" title={`Nuova proposta di ${ai.name}, non ancora aperta`}><Sparkles size={11} />Nuovo</span>
+              : <span className="ai-tag" title={`Proposto da ${ai.name}`}><Sparkles size={12} /></span>)}
           </div>
           <div className="card-title">{c.title || 'Senza titolo'}</div>
           {c.status === 'idea' && c.notes.trim() && <div className="card-snippet">{c.notes.trim()}</div>}
