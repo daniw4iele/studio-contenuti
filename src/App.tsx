@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
-import { BarChart3, BookOpen, CalendarDays, Columns3, Lightbulb, List, Plus, Search, Settings as Gear, Sparkles, X } from 'lucide-react'
+import { BarChart3, BookOpen, CalendarDays, Columns3, LineChart, Lightbulb, List, Plus, Search, Settings as Gear, Sparkles, X } from 'lucide-react'
 import { StoreProvider, useStore } from './lib/store'
 import type { AiId, Content } from './lib/types'
 import { AIS } from './lib/constants'
@@ -13,16 +13,18 @@ import { ContentSheet } from './components/ContentSheet'
 import { Settings } from './components/Settings'
 import { ResultsView } from './components/ResultsView'
 import { DocsView } from './components/DocsView'
+import { AnalisiView } from './components/AnalisiView'
 import { QuickIdea, Toast } from './components/QuickIdea'
 import { Avatar } from './components/bits'
 import { ScheduleDialog } from './components/ScheduleDialog'
 
-type View = 'bacheca' | 'calendario' | 'elenco' | 'risultati' | 'documenti' | 'impostazioni'
+type View = 'bacheca' | 'calendario' | 'elenco' | 'risultati' | 'analisi' | 'documenti' | 'impostazioni'
 const VIEWS: { id: View; label: string; icon: any }[] = [
   { id: 'bacheca', label: 'Bacheca', icon: Columns3 },
   { id: 'calendario', label: 'Calendario', icon: CalendarDays },
   { id: 'elenco', label: 'Elenco', icon: List },
   { id: 'risultati', label: 'Risultati', icon: BarChart3 },
+  { id: 'analisi', label: 'Analisi', icon: LineChart },
   { id: 'documenti', label: 'Documenti', icon: BookOpen },
   { id: 'impostazioni', label: 'Impostazioni', icon: Gear },
 ]
@@ -125,7 +127,7 @@ function Shell() {
         <header className="topbar">
           <h1 className="view-title">{title}</h1>
           {riservaCount > 0 && <span className="riserva-count" title="Video sempreverdi in riserva, privati su YouTube">Riserva: {riservaCount}</span>}
-          {route.view !== 'impostazioni' && route.view !== 'documenti' && (
+          {route.view !== 'impostazioni' && route.view !== 'documenti' && route.view !== 'analisi' && (
             <div className={cx('filters', searchOpen && 'search-open')}>
               <div className="search">
                 <Search size={15} />
@@ -172,6 +174,7 @@ function Shell() {
           {route.view === 'calendario' && <CalendarView items={filtered} onOpen={open} onNew={newContent} />}
           {route.view === 'elenco' && <ListView items={filtered} onOpen={open} />}
           {route.view === 'risultati' && <ResultsView items={filtered} onOpen={open} platformFilter={filters.platforms} />}
+          {route.view === 'analisi' && <AnalisiView open={route.open} onNavigate={id => go('analisi', id)} />}
           {route.view === 'documenti' && <DocsView />}
           {route.view === 'impostazioni' && <Settings />}
         </div>
@@ -187,7 +190,7 @@ function Shell() {
       {route.view !== 'impostazioni' && route.view !== 'documenti' && <button className="fab" onClick={() => newContent()} aria-label="Nuovo contenuto"><Plus size={26} /></button>}
       <button className={cx('fab-idea', (route.view === 'impostazioni' || route.view === 'documenti') && 'alone')} onClick={() => setQuickOpen(true)} aria-label="Idea al volo"><Lightbulb size={21} /></button>
 
-      {route.open && <ContentSheet id={route.open} onClose={close} autoFocusTitle={route.open === fresh} />}
+      {route.open && route.view !== 'analisi' && <ContentSheet id={route.open} onClose={close} autoFocusTitle={route.open === fresh} />}
       <ScheduleDialog />
       {quickOpen && <QuickIdea onClose={() => setQuickOpen(false)} onSaved={c => { setQuickOpen(false); setToast({ text: 'Idea messa nel Cassetto idee', id: c.id }) }} />}
       {toast && <Toast text={toast.text} action="Apri" onAction={() => go(route.view === 'impostazioni' || route.view === 'documenti' ? 'bacheca' : route.view, toast.id)} onDone={hideToast} />}

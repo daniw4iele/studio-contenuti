@@ -24,7 +24,7 @@ export interface Backend {
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
 
-const TABLES: TableName[] = ['contents', 'platforms', 'profiles', 'checklist_items', 'comments', 'metrics', 'docs']
+const TABLES: TableName[] = ['contents', 'platforms', 'profiles', 'checklist_items', 'comments', 'metrics', 'docs', 'pubblicazioni', 'metriche_snapshot', 'account_snapshot', 'report_analisi', 'report_commenti']
 
 function supabaseBackend(sb: SupabaseClient): Backend {
   const toUser = (u: any): AppUser | null => (u ? { id: u.id, email: u.email ?? '' } : null)
@@ -196,6 +196,7 @@ function seed(): Record<TableName, any[]> {
     ],
     checklist_items: [],
     comments: [],
+    pubblicazioni: [], metriche_snapshot: [], account_snapshot: [], report_analisi: [], report_commenti: [],
     docs: [
       { id: uid(), slug: 'regole', title: 'Regole', area: 'regole', owner: 'daniele', position: 1, updated_at: nowIso(), updated_by: 'daniele',
         body: 'Pagina di riferimento per scrivere e controllare le bozze.\n\n**Nessun contenuto è approvato.** Ogni bozza nasce con «Approvato da Daniele» = no.\n\n## 1. Checklist dei 10 controlli\n\nIl contenuto passa se TUTTE le risposte sono "no".\n\n1. Nomina uno strumento specifico?\n2. Confronta strumenti?\n3. Mostra un portafoglio o una asset allocation?\n\n## 2. Vincoli legali\n\n- Solo contenuti **generici ed educativi**.\n- Il nome della banca non compare nei contenuti social.' },
