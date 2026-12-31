@@ -3,8 +3,6 @@
 // Non può approvare, programmare, pubblicare né eliminare. Per revocare l'accesso: cambiare o togliere il secret.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
-const KEY = Deno.env.get('MUSE_API_KEY') ?? ''
-const KEY_ANALISI = Deno.env.get('MUSE_ANALISI_KEY') ?? ''
 const BASE = `${Deno.env.get('SUPABASE_URL')}/functions/v1/muse-api`
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
 
@@ -14,19 +12,30 @@ const UUID = /^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$/i
 const STATI = ['idea', 'bozza', 'da_creare', 'da_approvare', 'riserva', 'programmato', 'pubblicato']
 const FORMATI = ['Video lungo', 'Reel', 'Carosello', 'Storia', 'Post', 'Articolo']
 
+// Tollera spazi, virgolette e «Bearer» incollati per sbaglio insieme alla chiave
+const clean = (s: string) => s.trim().replace(/^MUSE_(API|ANALISI)_KEY\s*=\s*/, '').replace(/^(Bearer\s+)+/i, '').replace(/^["'`]+|["'`]+$/g, '').trim()
+const KEY = clean(Deno.env.get('MUSE_API_KEY') ?? '')
+const KEY_ANALISI = clean(Deno.env.get('MUSE_ANALISI_KEY') ?? '')
 const sha = async (s: string) => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))
 const same = async (given: string, key: string) => {
   if (key.length < 24) return false
   const [a, b] = await Promise.all([sha(given), sha(key)])
   return a.reduce((d, x, i) => d | (x ^ b[i]), 0) === 0
 }
-// 'analisi' = chiave che può anche scrivere pubblicazioni, snapshot e report; 'schede' = solo schede e lettura analisi
-async function authorized(req: Request): Promise<'schede' | 'analisi' | null> {
-  const given = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '') || (req.headers.get('x-muse-key') ?? '')
-  if (await same(given, KEY_ANALISI)) return 'analisi'
-  // Senza chiave di analisi separata, la chiave di Muse può scrivere anche l'analisi.
-  if (await same(given, KEY)) return KEY_ANALISI.length < 24 ? 'analisi' : 'schede'
-  return null
+// 'analisi' = può anche scrivere pubblicazioni, snapshot e report; 'schede' = schede e sola lettura dell'analisi.
+// Senza MUSE_ANALISI_KEY, la chiave di Muse (MUSE_API_KEY) scrive anche l'analisi. Mai la chiave nei log.
+async function access(req: Request): Promise<{ who: 'schede' | 'analisi' } | { error: string }> {
+  const given = clean(req.headers.get('authorization') ?? '') || clean(req.headers.get('x-muse-key') ?? '')
+  const log = (motivo: string) => console.warn(JSON.stringify({ motivo, lunghezza_ricevuta: given.length, lunghezza_attesa: KEY.length }))
+  if (KEY.length < 24) {
+    log('secret assente o corto')
+    return { error: KEY ? 'La chiave MUSE_API_KEY salvata su Supabase è troppo corta: servono almeno 24 caratteri' : 'La chiave MUSE_API_KEY non è ancora salvata nei Secrets di Supabase' }
+  }
+  if (!given) { log('chiave non inviata'); return { error: 'La richiesta è arrivata senza chiave. Usa Authorization: Bearer <chiave>' } }
+  if (await same(given, KEY_ANALISI)) return { who: 'analisi' }
+  if (await same(given, KEY)) return { who: KEY_ANALISI.length < 24 ? 'analisi' : 'schede' }
+  log('chiave diversa')
+  return { error: 'La chiave ricevuta è diversa da quella salvata su Supabase (MUSE_API_KEY)' }
 }
 
 function must<T>(r: { data: T; error: { message: string } | null }): T {
@@ -363,8 +372,9 @@ async function handle(req: Request): Promise<Response> {
   const url = new URL(req.url)
   const path = url.pathname.replace(/^.*?\/muse-api/, '').replace(/\/+$/, '')
   if (req.method === 'GET' && (path === '' || path === '/openapi.json')) return json(openapi)
-  const who = await authorized(req)
-  if (!who) return json({ error: 'Chiave mancante o non valida. Usa Authorization: Bearer <chiave>' }, 401)
+  const acc = await access(req)
+  if ('error' in acc) return json({ error: acc.error }, 401)
+  const who = acc.who
   const route = `${req.method} ${path}`
 
   if (route === 'GET /inizia') {
