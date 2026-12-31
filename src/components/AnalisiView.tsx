@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, BadgeCheck, Plus, Sparkles } from 'lucide-react'
 import { backend } from '../lib/backend'
 import { useStore } from '../lib/store'
@@ -9,10 +9,24 @@ import { Empty } from './bits'
 
 const PLATFORMS: PubPlatform[] = ['instagram', 'tiktok', 'youtube']
 
-function Text({ value, onSave, rows = 3, placeholder, readOnly }: { value: string; onSave(v: string): void; rows?: number; placeholder?: string; readOnly?: boolean }) {
+/** Casella che cresce con il testo: si legge tutto senza scorrere dentro la casella. */
+function Grow({ value, onSave, className, placeholder, readOnly, minRows = 1 }: { value: string; onSave(v: string): void; className?: string; placeholder?: string; readOnly?: boolean; minRows?: number }) {
   const [v, setV] = useState(value)
+  const ref = useRef<HTMLTextAreaElement>(null)
+  const editing = useRef(false)
+  useEffect(() => { if (!editing.current) setV(value) }, [value])
+  const fit = () => { const el = ref.current; if (el) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px' } }
+  useLayoutEffect(fit, [v])
+  useEffect(() => { window.addEventListener('resize', fit); return () => window.removeEventListener('resize', fit) }, [])
+  return <textarea ref={ref} className={className} rows={minRows} placeholder={placeholder} value={v} readOnly={readOnly}
+    onFocus={() => { editing.current = true }}
+    onChange={e => setV(e.target.value)}
+    onBlur={() => { editing.current = false; if (v !== value) onSave(v) }} />
+}
+
+function Text({ value, onSave, rows = 3, placeholder, readOnly }: { value: string; onSave(v: string): void; rows?: number; placeholder?: string; readOnly?: boolean }) {
   if (readOnly) return <div className="report-text">{value || <span className="muted-text">–</span>}</div>
-  return <textarea className="doc-field" rows={rows} placeholder={placeholder} value={v} onChange={e => setV(e.target.value)} onBlur={() => v !== value && onSave(v)} />
+  return <Grow className="doc-field report-field" value={value} onSave={onSave} placeholder={placeholder} minRows={Math.min(rows, 2)} />
 }
 
 function ReportDetail({ id, onBack }: { id: string; onBack(): void }) {
@@ -39,7 +53,7 @@ function ReportDetail({ id, onBack }: { id: string; onBack(): void }) {
   return (
     <div className="report">
       <button className="link-btn" onClick={onBack}><ArrowLeft size={14} /> Tutti i report</button>
-      <input className="report-title" value={r.title} readOnly={locked} onChange={() => {}} onBlur={e => e.target.value !== r.title && save({ title: e.target.value })} defaultValue={r.title} />
+      <Grow className="report-title" value={r.title} readOnly={locked} onSave={v => v.trim() && save({ title: v })} />
       <div className="report-meta">
         <span className={cx('rstatus', 'rs-' + r.status)}>{REPORT_STATUS[r.status]}</span>
         <span className="muted-text small">{r.author === 'muse' || r.author === 'claude' ? <Sparkles size={11} /> : null} {AUTHOR_LABEL[r.author]}</span>
