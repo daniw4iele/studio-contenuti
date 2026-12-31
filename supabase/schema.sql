@@ -173,3 +173,7 @@ alter table public.contents add column if not exists linked_content_id uuid refe
 
 -- ---------- Muse (AI di Meta) ----------
 -- Lavora solo tramite la edge function muse-api (secret MUSE_API_KEY). Funzioni muse_*: vedi migrations/20261226_muse.sql.
+
+-- ---------- Analisi delle performance (Muse analista) ----------
+-- Tabelle pubblicazioni, metriche_snapshot, account_snapshot, report_analisi, report_commenti, audit_log e funzioni muse_* per l'analisi:
+-- vedi migrations/20261231_analisi.sql. Secret aggiuntivo della edge function muse-api: MUSE_ANALISI_KEY (scrittura analisi).

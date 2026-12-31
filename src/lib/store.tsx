@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { backend } from './backend'
-import type { AppUser, ChangeEvent, Content, StatusId, Doc, Metric, Platform, Profile } from './types'
+import type { AccountSnapshot, AppUser, ChangeEvent, Content, StatusId, Doc, MetricheSnapshot, Metric, Platform, Profile, Pubblicazione, Report, ReportCommento, TableName } from './types'
 import { APPROVER_IDS, DEFAULT_PLATFORMS, canBeRiserva } from './constants'
 
 interface Store {
@@ -14,6 +14,14 @@ interface Store {
   me: Profile | null
   metrics: Metric[]
   docs: Doc[]
+  pubblicazioni: Pubblicazione[]
+  snapshots: MetricheSnapshot[]
+  accountSnapshots: AccountSnapshot[]
+  reports: Report[]
+  reportComments: ReportCommento[]
+  /** Scrittura generica per le tabelle di analisi (inserisce o modifica e aggiorna lo stato locale). */
+  analisiInsert<T>(table: TableName, row: Partial<T>): Promise<T>
+  analisiUpdate<T>(table: TableName, id: string, patch: Partial<T>): Promise<T>
   canApprove: boolean
   saveDoc(id: string, patch: Partial<Doc>): Promise<void>
   createDoc(init: Partial<Doc>): Promise<Doc>
@@ -61,6 +69,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [profiles, setProfiles] = useState<Profile[]>([])
   const [metrics, setMetrics] = useState<Metric[]>([])
   const [docs, setDocs] = useState<Doc[]>([])
+  const [pubblicazioni, setPubblicazioni] = useState<Pubblicazione[]>([])
+  const [snapshots, setSnapshots] = useState<MetricheSnapshot[]>([])
+  const [accountSnapshots, setAccountSnapshots] = useState<AccountSnapshot[]>([])
+  const [reports, setReports] = useState<Report[]>([])
+  const [reportComments, setReportComments] = useState<ReportCommento[]>([])
   const [listeners] = useState(() => new Set<(e: ChangeEvent) => void>())
 
   useEffect(() => {
@@ -72,13 +85,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setLoading(true)
     setError(null)
     try {
-      const [c, p, pr, m, dc] = await Promise.all([
+      const [c, p, pr, m, dc, pub, sn, acc, rep, repc] = await Promise.all([
         backend.select<Content>('contents'),
         backend.select<Platform>('platforms'),
         backend.select<Profile>('profiles'),
         backend.select<Metric>('metrics').catch(() => [] as Metric[]),
         backend.select<Doc>('docs').catch(() => [] as Doc[]),
+        backend.select<Pubblicazione>('pubblicazioni').catch(() => [] as Pubblicazione[]),
+        backend.select<MetricheSnapshot>('metriche_snapshot').catch(() => [] as MetricheSnapshot[]),
+        backend.select<AccountSnapshot>('account_snapshot').catch(() => [] as AccountSnapshot[]),
+        backend.select<Report>('report_analisi').catch(() => [] as Report[]),
+        backend.select<ReportCommento>('report_commenti').catch(() => [] as ReportCommento[]),
       ])
+      setPubblicazioni(pub); setSnapshots(sn); setAccountSnapshots(acc); setReports(rep); setReportComments(repc)
       setMetrics(m)
       setDocs(dc)
       setContents(c.map(normContent))
@@ -106,6 +125,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       } else if (e.table === 'metrics') {
         if (e.type === 'DELETE') setMetrics(l => l.filter(x => x.id !== e.oldId))
         else setMetrics(l => upsert(l, e.row))
+      }
+      else {
+        const setters: Partial<Record<TableName, (f: (l: any[]) => any[]) => void>> = {
+          pubblicazioni: setPubblicazioni, metriche_snapshot: setSnapshots, account_snapshot: setAccountSnapshots,
+          report_analisi: setReports, report_commenti: setReportComments,
+        }
+        const set = setters[e.table]
+        if (set) set(l => (e.type === 'DELETE' ? l.filter(x => x.id !== e.oldId) : upsert(l, e.row)))
       }
       listeners.forEach(l => l(e))
     })
@@ -200,6 +227,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     await backend.remove('docs', id)
   }, [])
 
+  const settersFor = useMemo<Partial<Record<TableName, (f: (l: any[]) => any[]) => void>>>(() => ({
+    pubblicazioni: setPubblicazioni, metriche_snapshot: setSnapshots, account_snapshot: setAccountSnapshots,
+    report_analisi: setReports, report_commenti: setReportComments,
+  }), [])
+  const analisiInsert = useCallback(async <T,>(table: TableName, row: Partial<T>) => {
+    const [created] = await backend.insert<T>(table, [row])
+    settersFor[table]?.(l => upsert(l, created as any))
+    return created as T
+  }, [settersFor])
+  const analisiUpdate = useCallback(async <T,>(table: TableName, id: string, patch: Partial<T>) => {
+    try {
+      const saved = await backend.update<T>(table, id, patch)
+      settersFor[table]?.(l => upsert(l, saved as any))
+      return saved
+    } catch (e: any) { setError('Modifica non salvata: ' + (e?.message ?? 'errore')); throw e }
+  }, [settersFor])
+
   const subscribe = useCallback((cb: (e: ChangeEvent) => void) => {
     listeners.add(cb)
     return () => { listeners.delete(cb) }
@@ -208,7 +252,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const me = useMemo(() => profiles.find(p => p.id === user?.id) ?? null, [profiles, user])
 
   const value: Store = {
-    user, authReady, loading, error, contents, platforms: [...platforms].sort((a, b) => a.position - b.position), profiles, me, metrics, docs, canApprove: !!user && APPROVER_IDS.includes(user.id), saveDoc, createDoc, removeDoc, addMetric, removeMetric,
+    user, authReady, loading, error, contents, platforms: [...platforms].sort((a, b) => a.position - b.position), profiles, me, metrics, docs, pubblicazioni, snapshots, accountSnapshots, reports, reportComments, analisiInsert, analisiUpdate, canApprove: !!user && APPROVER_IDS.includes(user.id), saveDoc, createDoc, removeDoc, addMetric, removeMetric,
     createContent, updateContent, setStatus, schedulePrompt, confirmSchedule, cancelSchedule, deleteContent, updatePlatform, updateProfile, subscribe, reload,
   }
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>

@@ -8,6 +8,7 @@ import { cx, fmt, timeAgo, markSeen } from '../lib/utils'
 import { Avatar, AiAvatar } from './bits'
 import { ComplianceCheck } from './ComplianceCheck'
 import { MetricsSection } from './MetricsSection'
+import { PubblicazioniSection } from './PubblicazioniSection'
 
 /** Text field that keeps a local draft, saves while typing (debounced) and on blur,
  *  and accepts remote changes only while not being edited. */
@@ -329,6 +330,8 @@ export function ContentSheet({ id, onClose, autoFocusTitle }: { id: string; onCl
           </div>
 
           <MetricsSection key={'m' + c.id} c={c} />
+
+          <PubblicazioniSection key={'p' + c.id} c={c} />
 
           <Comments contentId={c.id} />
 
