@@ -679,3 +679,14 @@ kbd { font: 11px ui-monospace, SFMono-Regular, monospace; padding: 1px 5px; bord
 .rstatus { font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); }
 .rs-approvato { background: #E6F6EB; color: #1B6B35; border-color: transparent; }
 .rs-da_revisionare { background: #FFF4E0; color: #7A4B00; border-color: transparent; }
+
+/* Analisi: lettura da telefono */
+.analisi { padding-bottom: calc(110px + var(--safe-b)); }
+.report-field { overflow: hidden; resize: none; min-height: 0; font-size: 16px; line-height: 1.55; }
+.report-title { font-size: 22px; line-height: 1.25; resize: none; overflow: hidden; padding: 0; font-family: inherit; color: inherit; outline: none; }
+.report-text { font-size: 16px; line-height: 1.55; overflow-wrap: anywhere; }
+.report-meta { row-gap: 4px; }
+.report .sec-head { flex-wrap: wrap; align-items: baseline; row-gap: 2px; }
+.report .sec-head h4 { white-space: normal; }
+.report .sec-head .muted-text { flex-basis: 100%; }
+@media (min-width: 700px) { .report .sec-head .muted-text { flex-basis: auto; } }
