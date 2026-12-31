@@ -419,7 +419,7 @@ grant execute on function public._metrics_ok(jsonb, text[]) to authenticated, se
 
 -- ---------- Guida per Muse: sezione «Analisi dei contenuti» (aggiunta una sola volta alla pagina guida-muse) ----------
 update public.docs set body = body || E'\n\n## Analisi dei contenuti\n' ||
-E'Serve una chiave dedicata (MUSE_ANALISI_KEY) per scrivere pubblicazioni, snapshot e report; con la chiave delle schede puoi solo leggere.\n\n' ||
+E'Scrivi pubblicazioni, snapshot e report con la tua chiave di sempre (se Daniele attiva una chiave separata per l''analisi, userai quella).\n\n' ||
 E'**Quando leggere i dati.** Prima di proporre nuovi contenuti chiama GET /analisi/pubblicazioni e GET /analisi/snapshot: guarda cosa ha funzionato e cosa no.\n\n' ||
 E'**Abbinare schede e pubblicazioni.** Prima GET /analisi/pubblicazioni per vedere cosa esiste, poi POST /contenuti/{id}/pubblicazioni con piattaforma, URL reale, data con fuso orario e, se la hai, external_id. Una scheda può avere una pubblicazione per piattaforma. Se non sei sicura dell''abbinamento, usa match_status "da_verificare": non inventare mai l''associazione. Reinviare la stessa pubblicazione non la duplica.\n\n' ||
 E'**Periodo, lifetime, data di raccolta.** period_start/period_end dicono a quale periodo si riferisce il dato; period_type è lifetime, ultimi_7_giorni, ultimi_28_giorni o personalizzato; collected_at è il momento in cui hai letto il dato. Sono tre cose diverse. Lo stesso periodo, pubblicazione e fonte reinviati aggiornano lo snapshot esistente.\n\n' ||

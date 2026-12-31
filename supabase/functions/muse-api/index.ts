@@ -24,7 +24,8 @@ const same = async (given: string, key: string) => {
 async function authorized(req: Request): Promise<'schede' | 'analisi' | null> {
   const given = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '') || (req.headers.get('x-muse-key') ?? '')
   if (await same(given, KEY_ANALISI)) return 'analisi'
-  if (await same(given, KEY)) return 'schede'
+  // Senza chiave di analisi separata, la chiave di Muse può scrivere anche l'analisi.
+  if (await same(given, KEY)) return KEY_ANALISI.length < 24 ? 'analisi' : 'schede'
   return null
 }
 
