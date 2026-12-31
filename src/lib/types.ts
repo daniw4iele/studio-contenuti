@@ -54,7 +54,7 @@ export interface Doc {
 
 export interface AppUser { id: string; email: string }
 
-export type TableName = 'contents' | 'platforms' | 'profiles' | 'checklist_items' | 'comments' | 'metrics' | 'docs'
+export type TableName = 'contents' | 'platforms' | 'profiles' | 'checklist_items' | 'comments' | 'metrics' | 'docs' | 'pubblicazioni' | 'metriche_snapshot' | 'account_snapshot' | 'report_analisi' | 'report_commenti'
 export interface ChangeEvent { table: TableName; type: 'INSERT' | 'UPDATE' | 'DELETE'; row: any; oldId?: string }
 
 export type CheckAnswer = 'si' | 'no'
@@ -79,3 +79,92 @@ export interface Metric {
   created_by: string | null
   created_at: string
 }
+
+// ---------- Analisi delle performance ----------
+export type PubPlatform = 'instagram' | 'tiktok' | 'youtube' | 'linkedin'
+export type PeriodType = 'lifetime' | 'ultimi_7_giorni' | 'ultimi_28_giorni' | 'personalizzato'
+
+export interface Pubblicazione {
+  id: string
+  contenuto_id: string
+  platform: PubPlatform
+  external_id: string | null
+  url: string | null
+  published_at: string | null
+  format: string | null
+  duration_seconds: number | null
+  title_on_platform: string | null
+  objective: string | null
+  cta_type: string | null
+  notes: string
+  match_status: 'confermato' | 'da_verificare'
+  ai: AiId | null
+  created_by: string | null
+  created_at: string
+  updated_at: string
+}
+
+/** null = «non disponibile» (mai zero). */
+export type MetricValues = Record<string, number | string | null>
+
+export interface MetricheSnapshot {
+  id: string
+  pubblicazione_id: string
+  collected_at: string
+  period_start: string | null
+  period_end: string
+  period_type: PeriodType
+  timezone: string
+  source: string
+  source_url: string | null
+  metrics: MetricValues
+  raw_metrics: Record<string, unknown>
+  unavailable_metrics: string[]
+  notes: string
+  revisions: { at: string; collected_at: string; metrics: MetricValues }[]
+  ai: AiId | null
+  updated_at: string
+}
+
+export interface AccountSnapshot {
+  id: string
+  platform: PubPlatform
+  collected_at: string
+  period_start: string | null
+  period_end: string
+  period_type: PeriodType
+  timezone: string
+  source: string
+  metrics: MetricValues
+  format_distribution: Record<string, unknown>
+  audience_split: Record<string, unknown>
+  geography: Record<string, unknown>
+  unavailable_metrics: string[]
+  notes: string
+  updated_at: string
+}
+
+export type ReportStatus = 'bozza' | 'da_revisionare' | 'approvato' | 'archiviato'
+export interface Report {
+  id: string
+  title: string
+  period_start: string | null
+  period_end: string | null
+  period_type: 'settimanale' | 'ultimi_28_giorni' | 'mensile' | 'personalizzato'
+  platforms: string[]
+  author: 'daniele' | 'alina' | 'claude' | 'muse'
+  status: ReportStatus
+  summary: string
+  data: Record<string, unknown>
+  osservazioni: string
+  ipotesi: string
+  conclusions: string
+  recommendations: string
+  limits: string
+  approved_by: string | null
+  approved_at: string | null
+  created_by: string | null
+  created_at: string
+  updated_at: string
+}
+export interface ReportCommento { id: string; report_id: string; author: string | null; ai: AiId | null; body: string; created_at: string }

@@ -651,3 +651,31 @@ kbd { font: 11px ui-monospace, SFMono-Regular, monospace; padding: 1px 5px; bord
 .nav-badge { margin-left: auto; background: #8E4EC6; color: #fff; font-size: 11px; line-height: 18px; min-width: 18px; text-align: center; border-radius: 999px; padding: 0 5px; }
 .tab { position: relative; }
 .tab-badge { position: absolute; top: 2px; left: calc(50% + 4px); margin: 0; }
+
+/* ---------- Analisi ---------- */
+.analisi { padding: 16px; max-width: 960px; margin: 0 auto; }
+.pub { border: 1px solid var(--line); border-radius: var(--r); padding: 10px 12px; margin-bottom: 10px; background: var(--panel); }
+.pub-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 6px; }
+.pub-warn { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; background: #FFF4E0; color: #7A4B00; border-radius: 8px; padding: 6px 10px; margin: 6px 0; font-size: 13px; }
+.pub-table-wrap { overflow-x: auto; margin: 6px 0; }
+.pub-table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.pub-table th, .pub-table td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.pub-table thead th { color: var(--muted); font-size: 12px; font-weight: 600; }
+.pub-table tbody th { font-weight: 500; }
+.pub-table td.na { color: var(--faint); font-style: italic; }
+.pub-table tr.clickable { cursor: pointer; }
+.pub-add { display: flex; gap: 8px; margin: 8px 0; }
+.pub-add input { flex: 1; min-width: 0; }
+.muse-note { margin-top: 6px; padding: 6px 10px; background: var(--accent-soft); border-radius: 8px; font-size: 13px; }
+.report-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0 12px; }
+.report-list { display: flex; flex-direction: column; gap: 6px; }
+.report-row { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; text-align: left; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); cursor: pointer; }
+.report-row:hover { border-color: var(--line-2); }
+.report-row-title { font-weight: 550; }
+.report-title { font-size: 20px; font-weight: 650; width: 100%; border: 0; background: transparent; margin-top: 8px; }
+.report-meta { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.report-text { white-space: pre-wrap; }
+.report-comment { padding: 6px 0; border-bottom: 1px solid var(--line); }
+.rstatus { font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); }
+.rs-approvato { background: #E6F6EB; color: #1B6B35; border-color: transparent; }
+.rs-da_revisionare { background: #FFF4E0; color: #7A4B00; border-color: transparent; }
