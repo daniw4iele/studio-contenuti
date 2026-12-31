@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
-import { BarChart3, BookOpen, CalendarDays, Columns3, LineChart, Lightbulb, List, Plus, Search, Settings as Gear, Sparkles, X } from 'lucide-react'
+import { BadgeCheck, BarChart3, BookOpen, CalendarDays, Columns3, LineChart, Lightbulb, List, Plus, Search, Settings as Gear, Sparkles, X } from 'lucide-react'
 import { StoreProvider, useStore } from './lib/store'
 import type { AiId, Content } from './lib/types'
 import { AIS } from './lib/constants'
@@ -13,13 +13,15 @@ import { ContentSheet } from './components/ContentSheet'
 import { Settings } from './components/Settings'
 import { ResultsView } from './components/ResultsView'
 import { DocsView } from './components/DocsView'
+import { ApprovaView } from './components/ApprovaView'
 import { AnalisiView } from './components/AnalisiView'
 import { QuickIdea, Toast } from './components/QuickIdea'
 import { Avatar } from './components/bits'
 import { ScheduleDialog } from './components/ScheduleDialog'
 
-type View = 'bacheca' | 'calendario' | 'elenco' | 'risultati' | 'analisi' | 'documenti' | 'impostazioni'
+type View = 'bacheca' | 'calendario' | 'elenco' | 'approva' | 'risultati' | 'analisi' | 'documenti' | 'impostazioni'
 const VIEWS: { id: View; label: string; icon: any }[] = [
+  { id: 'approva', label: 'Da approvare', icon: BadgeCheck },
   { id: 'bacheca', label: 'Bacheca', icon: Columns3 },
   { id: 'calendario', label: 'Calendario', icon: CalendarDays },
   { id: 'elenco', label: 'Elenco', icon: List },
@@ -39,7 +41,8 @@ interface Filters { q: string; platforms: string[]; assignee: string | null; ai:
 const FKEY = 'studio-filters'
 
 function Shell() {
-  const { contents, platforms, profiles, me, loading, error, createContent, deleteContent } = useStore()
+  const { contents, platforms, profiles, me, loading, error, createContent, deleteContent, canApprove } = useStore()
+  const toApprove = contents.filter(c => c.status === 'da_approvare' && !c.approved).length
   const [route, setRoute] = useState(parseHash)
   const [fresh, setFresh] = useState<string | null>(null)
   const [searchOpen, setSearchOpen] = useState(false)
@@ -107,6 +110,7 @@ function Shell() {
   const activePlatforms = platforms.filter(p => p.active || filters.platforms.includes(p.id))
   const anyFilter = filters.q || filters.platforms.length || filters.assignee || filters.ai
   const riservaCount = contents.filter(c => c.status === 'riserva').length
+  const views = VIEWS.filter(v => v.id !== 'approva' || canApprove)
   const title = VIEWS.find(v => v.id === route.view)!.label
 
   return (
@@ -115,9 +119,9 @@ function Shell() {
         <div className="brand"><Logo /><span>Studio Contenuti</span></div>
         <button className="btn btn-primary wide new-btn" onClick={() => newContent()}><Plus size={16} />Nuovo contenuto<kbd>N</kbd></button>
         <button className="btn btn-quiet wide idea-btn" onClick={() => setQuickOpen(true)}><Lightbulb size={16} />Idea al volo<kbd>I</kbd></button>
-        {VIEWS.map(v => (
+        {views.map(v => (
           <button key={v.id} className={cx('nav-item', route.view === v.id && 'on', v.id === 'impostazioni' && 'push-down')} onClick={() => go(v.id)}>
-            <v.icon size={18} />{v.label}
+            <v.icon size={18} />{v.label}{v.id === 'approva' && toApprove > 0 && <b className="nav-badge">{toApprove}</b>}
           </button>
         ))}
         {me && <div className="me"><Avatar profile={me} size={26} /><span>{me.display_name}</span></div>}
@@ -127,7 +131,7 @@ function Shell() {
         <header className="topbar">
           <h1 className="view-title">{title}</h1>
           {riservaCount > 0 && <span className="riserva-count" title="Video sempreverdi in riserva, privati su YouTube">Riserva: {riservaCount}</span>}
-          {route.view !== 'impostazioni' && route.view !== 'documenti' && route.view !== 'analisi' && (
+          {route.view !== 'impostazioni' && route.view !== 'documenti' && route.view !== 'analisi' && route.view !== 'approva' && (
             <div className={cx('filters', searchOpen && 'search-open')}>
               <div className="search">
                 <Search size={15} />
@@ -170,6 +174,7 @@ function Shell() {
         {loading && contents.length === 0 && <div className="loading"><span className="spinner" />Caricamento…</div>}
 
         <div className="view">
+          {route.view === 'approva' && <ApprovaView onOpen={open} />}
           {route.view === 'bacheca' && <Board items={filtered} onOpen={open} onNew={newContent} />}
           {route.view === 'calendario' && <CalendarView items={filtered} onOpen={open} onNew={newContent} />}
           {route.view === 'elenco' && <ListView items={filtered} onOpen={open} />}
@@ -181,13 +186,13 @@ function Shell() {
       </main>
 
       <nav className="tabbar">
-        {VIEWS.map(v => (
+        {views.map(v => (
           <button key={v.id} className={cx('tab', route.view === v.id && 'on')} onClick={() => go(v.id)}>
-            <v.icon size={22} /><span>{v.id === 'impostazioni' ? 'Altro' : v.label}</span>
+            <v.icon size={22} />{v.id === 'approva' && toApprove > 0 && <b className="nav-badge tab-badge">{toApprove}</b>}<span>{v.id === 'impostazioni' ? 'Altro' : v.id === 'approva' ? 'Approva' : v.label}</span>
           </button>
         ))}
       </nav>
-      {route.view !== 'impostazioni' && route.view !== 'documenti' && <button className="fab" onClick={() => newContent()} aria-label="Nuovo contenuto"><Plus size={26} /></button>}
+      {route.view !== 'impostazioni' && route.view !== 'documenti' && route.view !== 'approva' && <button className="fab" onClick={() => newContent()} aria-label="Nuovo contenuto"><Plus size={26} /></button>}
       <button className={cx('fab-idea', (route.view === 'impostazioni' || route.view === 'documenti') && 'alone')} onClick={() => setQuickOpen(true)} aria-label="Idea al volo"><Lightbulb size={21} /></button>
 
       {route.open && route.view !== 'analisi' && <ContentSheet id={route.open} onClose={close} autoFocusTitle={route.open === fresh} />}
